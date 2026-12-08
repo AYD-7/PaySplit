@@ -1,0 +1,50 @@
+import { type AuthenticatedUser } from '../auth/auth.guard.js';
+import { WalletsService } from './wallets.service.js';
+export declare class WalletsController {
+    private readonly wallets;
+    constructor(wallets: WalletsService);
+    list(user: AuthenticatedUser): Promise<{
+        id: string;
+        name: string;
+        category: string;
+        description: string | null;
+        targetMinor: string | null;
+        balanceMinor: string;
+        currency: string;
+        createdAt: Date;
+    }[]>;
+    create(user: AuthenticatedUser, body: any): Promise<{
+        id: string;
+        name: string;
+        category: string;
+        description: string | null;
+        targetMinor: string | null;
+        balanceMinor: string;
+        currency: string;
+        createdAt: Date;
+    }>;
+    get(user: AuthenticatedUser, id: string): Promise<{
+        id: string;
+        name: string;
+        category: string;
+        description: string | null;
+        targetMinor: string | null;
+        balanceMinor: string;
+        currency: string;
+        createdAt: Date;
+    }>;
+    update(user: AuthenticatedUser, id: string, body: any): Promise<{
+        id: string;
+        name: string;
+        category: string;
+        description: string | null;
+        targetMinor: string | null;
+        balanceMinor: string;
+        currency: string;
+        createdAt: Date;
+    }>;
+    archive(user: AuthenticatedUser, id: string): Promise<{
+        id: string;
+        archived: boolean;
+    }>;
+}

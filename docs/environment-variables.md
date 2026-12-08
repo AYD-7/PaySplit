@@ -1,0 +1,5 @@
+# Environment variables
+
+`apps/api/.env.example` lists `DATABASE_URL` for runtime Prisma connections and `DIRECT_URL` for Prisma CLI migrations. Supply your own Supabase PostgreSQL URLs; the runtime URL must support the Prisma PostgreSQL adapter. API auth uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or legacy anon key). Beneficiary account encryption requires a base64-encoded 32-byte `PAYOUT_ENCRYPTION_KEY`. `WEB_ORIGIN` controls browser CORS. The web app requires `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_API_URL` in `apps/web/.env.local`.
+
+Payment execution requires `PAYSTACK_MODE=test`, a Paystack test secret key (`PAYSTACK_SECRET_KEY`, prefix `sk_test_`), and the webhook signing secret (`PAYSTACK_WEBHOOK_SECRET`). The adapter rejects live mode. Optional settings include `PORT` and NestJS Observe credentials. Never commit `.env` files or use live payment credentials in this assessment build. A KYC provider secret is not consumed because a KYC provider adapter is not implemented.

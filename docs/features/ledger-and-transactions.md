@@ -1,0 +1,5 @@
+# Ledger and transactions
+
+The ledger stores immutable transactions and balanced entries in integer minor units. A confirmed salary receipt credits the user's collection account and debits the provider clearing account. Wallet allocations debit collection and credit Wallet accounts. External Beneficiary transfers first reserve collection funds into a Beneficiary clearing account. Provider-confirmed settlement debits that clearing account; failure releases it, and a confirmed reversal posts compensating entries.
+
+`GET /transactions` returns salary receipts, Wallet allocation outcomes, and Beneficiary transfers for the authenticated user, with type/status/search filters and pagination. `GET /transactions/:id` returns the actual financial record and associated execution/allocation or ledger references. Manual execution is `POST /transactions/:receiptId/run-now`; transfer status check is `POST /transactions/:transferId/reconcile`. These routes are owner-scoped. Transfer success is never inferred from a local initiation response.
