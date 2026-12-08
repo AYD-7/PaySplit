@@ -89,7 +89,8 @@ let PaystackWebhookService = class PaystackWebhookService {
                     const account = await tx.collectionAccount.findFirst({ where: { id: salary.accountId, userId: salary.userId, provider: 'PAYSTACK', status: 'ACTIVE' } });
                     if (!account)
                         throw new Error('Collection account changed while salary webhook was being processed');
-                    const approved = await tx.kYCVerification.findFirst({ where: { userId: salary.userId, status: KycStatus.APPROVED }, select: { id: true } });
+                    const latestKyc = await tx.kYCVerification.findFirst({ where: { userId: salary.userId }, orderBy: { createdAt: 'desc' }, select: { status: true } });
+                    const approved = latestKyc?.status === KycStatus.APPROVED;
                     const executionId = await this.execution.recordVerifiedSalary(tx, { userId: salary.userId, collectionAccountId: salary.accountId, providerPaymentId: salary.providerPaymentId, reference: salary.reference, providerEventId: salary.providerEventId, amountMinor: salary.amountMinor, currency: salary.currency, confirmedAt: salary.confirmedAt });
                     await tx.webhookEvent.update({ where: { provider_providerEventId: { provider: 'PAYSTACK', providerEventId } }, data: { status: WebhookStatus.PROCESSED, processedAt: new Date() } });
                     return { kind: 'salary', executionId, userId: salary.userId, blocked: !approved };

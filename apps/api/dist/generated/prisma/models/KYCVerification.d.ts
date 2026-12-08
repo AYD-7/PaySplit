@@ -14,6 +14,8 @@ export type KYCVerificationMinAggregateOutputType = {
     providerReference: string | null;
     status: $Enums.KycStatus | null;
     identityType: string | null;
+    consentedAt: Date | null;
+    failureCode: string | null;
     startedAt: Date | null;
     completedAt: Date | null;
     createdAt: Date | null;
@@ -26,6 +28,8 @@ export type KYCVerificationMaxAggregateOutputType = {
     providerReference: string | null;
     status: $Enums.KycStatus | null;
     identityType: string | null;
+    consentedAt: Date | null;
+    failureCode: string | null;
     startedAt: Date | null;
     completedAt: Date | null;
     createdAt: Date | null;
@@ -38,6 +42,8 @@ export type KYCVerificationCountAggregateOutputType = {
     providerReference: number;
     status: number;
     identityType: number;
+    consentedAt: number;
+    failureCode: number;
     startedAt: number;
     completedAt: number;
     createdAt: number;
@@ -51,6 +57,8 @@ export type KYCVerificationMinAggregateInputType = {
     providerReference?: true;
     status?: true;
     identityType?: true;
+    consentedAt?: true;
+    failureCode?: true;
     startedAt?: true;
     completedAt?: true;
     createdAt?: true;
@@ -63,6 +71,8 @@ export type KYCVerificationMaxAggregateInputType = {
     providerReference?: true;
     status?: true;
     identityType?: true;
+    consentedAt?: true;
+    failureCode?: true;
     startedAt?: true;
     completedAt?: true;
     createdAt?: true;
@@ -75,6 +85,8 @@ export type KYCVerificationCountAggregateInputType = {
     providerReference?: true;
     status?: true;
     identityType?: true;
+    consentedAt?: true;
+    failureCode?: true;
     startedAt?: true;
     completedAt?: true;
     createdAt?: true;
@@ -112,6 +124,8 @@ export type KYCVerificationGroupByOutputType = {
     providerReference: string | null;
     status: $Enums.KycStatus;
     identityType: string | null;
+    consentedAt: Date | null;
+    failureCode: string | null;
     startedAt: Date | null;
     completedAt: Date | null;
     createdAt: Date;
@@ -133,6 +147,8 @@ export type KYCVerificationWhereInput = {
     providerReference?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
     status?: Prisma.EnumKycStatusFilter<"KYCVerification"> | $Enums.KycStatus;
     identityType?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
+    consentedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
+    failureCode?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
     startedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
     completedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
     createdAt?: Prisma.DateTimeFilter<"KYCVerification"> | Date | string;
@@ -146,6 +162,8 @@ export type KYCVerificationOrderByWithRelationInput = {
     providerReference?: Prisma.SortOrderInput | Prisma.SortOrder;
     status?: Prisma.SortOrder;
     identityType?: Prisma.SortOrderInput | Prisma.SortOrder;
+    consentedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
+    failureCode?: Prisma.SortOrderInput | Prisma.SortOrder;
     startedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     completedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
@@ -163,6 +181,8 @@ export type KYCVerificationWhereUniqueInput = Prisma.AtLeast<{
     providerReference?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
     status?: Prisma.EnumKycStatusFilter<"KYCVerification"> | $Enums.KycStatus;
     identityType?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
+    consentedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
+    failureCode?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
     startedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
     completedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
     createdAt?: Prisma.DateTimeFilter<"KYCVerification"> | Date | string;
@@ -176,6 +196,8 @@ export type KYCVerificationOrderByWithAggregationInput = {
     providerReference?: Prisma.SortOrderInput | Prisma.SortOrder;
     status?: Prisma.SortOrder;
     identityType?: Prisma.SortOrderInput | Prisma.SortOrder;
+    consentedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
+    failureCode?: Prisma.SortOrderInput | Prisma.SortOrder;
     startedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     completedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
@@ -194,6 +216,8 @@ export type KYCVerificationScalarWhereWithAggregatesInput = {
     providerReference?: Prisma.StringNullableWithAggregatesFilter<"KYCVerification"> | string | null;
     status?: Prisma.EnumKycStatusWithAggregatesFilter<"KYCVerification"> | $Enums.KycStatus;
     identityType?: Prisma.StringNullableWithAggregatesFilter<"KYCVerification"> | string | null;
+    consentedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"KYCVerification"> | Date | string | null;
+    failureCode?: Prisma.StringNullableWithAggregatesFilter<"KYCVerification"> | string | null;
     startedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"KYCVerification"> | Date | string | null;
     completedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"KYCVerification"> | Date | string | null;
     createdAt?: Prisma.DateTimeWithAggregatesFilter<"KYCVerification"> | Date | string;
@@ -205,6 +229,8 @@ export type KYCVerificationCreateInput = {
     providerReference?: string | null;
     status?: $Enums.KycStatus;
     identityType?: string | null;
+    consentedAt?: Date | string | null;
+    failureCode?: string | null;
     startedAt?: Date | string | null;
     completedAt?: Date | string | null;
     createdAt?: Date | string;
@@ -218,6 +244,8 @@ export type KYCVerificationUncheckedCreateInput = {
     providerReference?: string | null;
     status?: $Enums.KycStatus;
     identityType?: string | null;
+    consentedAt?: Date | string | null;
+    failureCode?: string | null;
     startedAt?: Date | string | null;
     completedAt?: Date | string | null;
     createdAt?: Date | string;
@@ -229,6 +257,8 @@ export type KYCVerificationUpdateInput = {
     providerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus;
     identityType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    consentedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    failureCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -242,6 +272,8 @@ export type KYCVerificationUncheckedUpdateInput = {
     providerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus;
     identityType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    consentedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    failureCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -254,6 +286,8 @@ export type KYCVerificationCreateManyInput = {
     providerReference?: string | null;
     status?: $Enums.KycStatus;
     identityType?: string | null;
+    consentedAt?: Date | string | null;
+    failureCode?: string | null;
     startedAt?: Date | string | null;
     completedAt?: Date | string | null;
     createdAt?: Date | string;
@@ -265,6 +299,8 @@ export type KYCVerificationUpdateManyMutationInput = {
     providerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus;
     identityType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    consentedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    failureCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -277,6 +313,8 @@ export type KYCVerificationUncheckedUpdateManyInput = {
     providerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus;
     identityType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    consentedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    failureCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -301,6 +339,8 @@ export type KYCVerificationCountOrderByAggregateInput = {
     providerReference?: Prisma.SortOrder;
     status?: Prisma.SortOrder;
     identityType?: Prisma.SortOrder;
+    consentedAt?: Prisma.SortOrder;
+    failureCode?: Prisma.SortOrder;
     startedAt?: Prisma.SortOrder;
     completedAt?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
@@ -313,6 +353,8 @@ export type KYCVerificationMaxOrderByAggregateInput = {
     providerReference?: Prisma.SortOrder;
     status?: Prisma.SortOrder;
     identityType?: Prisma.SortOrder;
+    consentedAt?: Prisma.SortOrder;
+    failureCode?: Prisma.SortOrder;
     startedAt?: Prisma.SortOrder;
     completedAt?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
@@ -325,6 +367,8 @@ export type KYCVerificationMinOrderByAggregateInput = {
     providerReference?: Prisma.SortOrder;
     status?: Prisma.SortOrder;
     identityType?: Prisma.SortOrder;
+    consentedAt?: Prisma.SortOrder;
+    failureCode?: Prisma.SortOrder;
     startedAt?: Prisma.SortOrder;
     completedAt?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
@@ -380,6 +424,8 @@ export type KYCVerificationCreateWithoutUserInput = {
     providerReference?: string | null;
     status?: $Enums.KycStatus;
     identityType?: string | null;
+    consentedAt?: Date | string | null;
+    failureCode?: string | null;
     startedAt?: Date | string | null;
     completedAt?: Date | string | null;
     createdAt?: Date | string;
@@ -391,6 +437,8 @@ export type KYCVerificationUncheckedCreateWithoutUserInput = {
     providerReference?: string | null;
     status?: $Enums.KycStatus;
     identityType?: string | null;
+    consentedAt?: Date | string | null;
+    failureCode?: string | null;
     startedAt?: Date | string | null;
     completedAt?: Date | string | null;
     createdAt?: Date | string;
@@ -427,6 +475,8 @@ export type KYCVerificationScalarWhereInput = {
     providerReference?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
     status?: Prisma.EnumKycStatusFilter<"KYCVerification"> | $Enums.KycStatus;
     identityType?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
+    consentedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
+    failureCode?: Prisma.StringNullableFilter<"KYCVerification"> | string | null;
     startedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
     completedAt?: Prisma.DateTimeNullableFilter<"KYCVerification"> | Date | string | null;
     createdAt?: Prisma.DateTimeFilter<"KYCVerification"> | Date | string;
@@ -438,6 +488,8 @@ export type KYCVerificationCreateManyUserInput = {
     providerReference?: string | null;
     status?: $Enums.KycStatus;
     identityType?: string | null;
+    consentedAt?: Date | string | null;
+    failureCode?: string | null;
     startedAt?: Date | string | null;
     completedAt?: Date | string | null;
     createdAt?: Date | string;
@@ -449,6 +501,8 @@ export type KYCVerificationUpdateWithoutUserInput = {
     providerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus;
     identityType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    consentedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    failureCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -460,6 +514,8 @@ export type KYCVerificationUncheckedUpdateWithoutUserInput = {
     providerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus;
     identityType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    consentedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    failureCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -471,6 +527,8 @@ export type KYCVerificationUncheckedUpdateManyWithoutUserInput = {
     providerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     status?: Prisma.EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus;
     identityType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    consentedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    failureCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -483,6 +541,8 @@ export type KYCVerificationSelect<ExtArgs extends runtime.Types.Extensions.Inter
     providerReference?: boolean;
     status?: boolean;
     identityType?: boolean;
+    consentedAt?: boolean;
+    failureCode?: boolean;
     startedAt?: boolean;
     completedAt?: boolean;
     createdAt?: boolean;
@@ -496,6 +556,8 @@ export type KYCVerificationSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
     providerReference?: boolean;
     status?: boolean;
     identityType?: boolean;
+    consentedAt?: boolean;
+    failureCode?: boolean;
     startedAt?: boolean;
     completedAt?: boolean;
     createdAt?: boolean;
@@ -509,6 +571,8 @@ export type KYCVerificationSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
     providerReference?: boolean;
     status?: boolean;
     identityType?: boolean;
+    consentedAt?: boolean;
+    failureCode?: boolean;
     startedAt?: boolean;
     completedAt?: boolean;
     createdAt?: boolean;
@@ -522,12 +586,14 @@ export type KYCVerificationSelectScalar = {
     providerReference?: boolean;
     status?: boolean;
     identityType?: boolean;
+    consentedAt?: boolean;
+    failureCode?: boolean;
     startedAt?: boolean;
     completedAt?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
 };
-export type KYCVerificationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "provider" | "providerReference" | "status" | "identityType" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["kYCVerification"]>;
+export type KYCVerificationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "provider" | "providerReference" | "status" | "identityType" | "consentedAt" | "failureCode" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["kYCVerification"]>;
 export type KYCVerificationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     user?: boolean | Prisma.UserDefaultArgs<ExtArgs>;
 };
@@ -549,6 +615,8 @@ export type $KYCVerificationPayload<ExtArgs extends runtime.Types.Extensions.Int
         providerReference: string | null;
         status: $Enums.KycStatus;
         identityType: string | null;
+        consentedAt: Date | null;
+        failureCode: string | null;
         startedAt: Date | null;
         completedAt: Date | null;
         createdAt: Date;
@@ -617,6 +685,8 @@ export interface KYCVerificationFieldRefs {
     readonly providerReference: Prisma.FieldRef<"KYCVerification", 'String'>;
     readonly status: Prisma.FieldRef<"KYCVerification", 'KycStatus'>;
     readonly identityType: Prisma.FieldRef<"KYCVerification", 'String'>;
+    readonly consentedAt: Prisma.FieldRef<"KYCVerification", 'DateTime'>;
+    readonly failureCode: Prisma.FieldRef<"KYCVerification", 'String'>;
     readonly startedAt: Prisma.FieldRef<"KYCVerification", 'DateTime'>;
     readonly completedAt: Prisma.FieldRef<"KYCVerification", 'DateTime'>;
     readonly createdAt: Prisma.FieldRef<"KYCVerification", 'DateTime'>;

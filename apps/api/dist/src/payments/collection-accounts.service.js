@@ -11,7 +11,7 @@ import { Injectable, NotFoundException, ServiceUnavailableException } from '@nes
 import { CollectionAccountStatus, LedgerAccountType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { decryptPayoutAccount, encryptPayoutAccount } from '../beneficiaries/payout-crypto.js';
-import { PaystackClient } from './paystack.client.js';
+import { PaystackClient, PaystackHttpError } from './paystack.client.js';
 let CollectionAccountsService = class CollectionAccountsService {
     prisma;
     paystack;
@@ -43,11 +43,22 @@ let CollectionAccountsService = class CollectionAccountsService {
         let customerCode = account.providerCustomerCode;
         try {
             if (!customerCode) {
-                const customer = await this.paystack.createCustomer({ email: user.email, firstName: input.firstName, lastName: input.lastName, phone: input.phone });
+                let customer = null;
+                try {
+                    customer = await this.paystack.fetchCustomerByEmail(user.email);
+                }
+                catch (error) {
+                    if (!(error instanceof PaystackHttpError && error.statusCode === 404))
+                        throw error;
+                }
+                customer ??= await this.paystack.createCustomer({ email: user.email, firstName: input.firstName, lastName: input.lastName, phone: input.phone });
                 customerCode = customer.customer_code;
                 account = await this.prisma.collectionAccount.update({ where: { id: account.id }, data: { providerCustomerCode: customerCode, status: CollectionAccountStatus.PENDING } });
             }
-            const result = await this.paystack.createDedicatedAccount(customerCode);
+            const customer = await this.paystack.fetchCustomer(customerCode);
+            const result = customer.dedicated_account?.assigned && customer.dedicated_account.active && customer.dedicated_account.account_number
+                ? customer.dedicated_account
+                : await this.paystack.createDedicatedAccount(customerCode);
             if (result.assigned && result.active && result.account_number)
                 await this.activate(account.id, result);
             return this.get(userId);

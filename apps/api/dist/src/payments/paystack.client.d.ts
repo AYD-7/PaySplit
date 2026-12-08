@@ -23,6 +23,10 @@ export declare class PaystackClient {
         customer_code: string;
         dedicated_account?: PaystackDedicatedAccount | null;
     }>;
+    fetchCustomerByEmail(email: string): Promise<{
+        customer_code: string;
+        dedicated_account?: PaystackDedicatedAccount | null;
+    }>;
     verifyTransaction(reference: string): Promise<PaystackVerifiedTransaction>;
     createTransferRecipient(input: {
         name: string;

@@ -59,6 +59,8 @@ export const KYCVerificationScalarFieldEnum = {
     providerReference: 'providerReference',
     status: 'status',
     identityType: 'identityType',
+    consentedAt: 'consentedAt',
+    failureCode: 'failureCode',
     startedAt: 'startedAt',
     completedAt: 'completedAt',
     createdAt: 'createdAt',

@@ -35,6 +35,9 @@ let PaystackClient = class PaystackClient {
     fetchCustomer(customerCode) {
         return this.request(`/customer/${encodeURIComponent(customerCode)}`);
     }
+    fetchCustomerByEmail(email) {
+        return this.request(`/customer/${encodeURIComponent(email)}`);
+    }
     verifyTransaction(reference) {
         return this.request(`/transaction/verify/${encodeURIComponent(reference)}`);
     }

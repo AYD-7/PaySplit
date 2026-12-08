@@ -36,7 +36,8 @@ let SplitExecutionService = class SplitExecutionService {
         const receipt = await tx.salaryReceipt.create({ data: { userId: input.userId, collectionAccountId: input.collectionAccountId, paymentId: payment.id, providerEventId: input.providerEventId, amountMinor: input.amountMinor, currency: input.currency, confirmedAt: input.confirmedAt } });
         const execution = await tx.splitExecution.create({ data: { userId: input.userId, salaryReceiptId: receipt.id, idempotencyKey: `salary-execution:${receipt.id}`, salaryAmountMinor: input.amountMinor, allocatedMinor: BigInt(0), remainingMinor: input.amountMinor, currency: 'NGN', trigger: 'PAYSTACK_WEBHOOK', status: SplitExecutionStatus.PROCESSING } });
         await this.ledger.postInTransaction(tx, { reference: `salary:${input.providerPaymentId}`, idempotencyKey: `salary-receipt:${input.providerPaymentId}`, description: 'Confirmed salary received to Paystack collection account', currency: 'NGN', splitExecutionId: execution.id, entries: [{ ledgerAccountId: providerBalance.id, direction: LedgerDirection.DEBIT, amountMinor: input.amountMinor }, { ledgerAccountId: account.ledgerAccount.id, direction: LedgerDirection.CREDIT, amountMinor: input.amountMinor }] });
-        const approved = await tx.kYCVerification.findFirst({ where: { userId: input.userId, status: KycStatus.APPROVED }, select: { id: true } });
+        const latestKyc = await tx.kYCVerification.findFirst({ where: { userId: input.userId }, orderBy: { createdAt: 'desc' }, select: { status: true } });
+        const approved = latestKyc?.status === KycStatus.APPROVED;
         if (!approved) {
             await tx.splitExecution.update({ where: { id: execution.id }, data: { status: SplitExecutionStatus.BLOCKED, completedAt: new Date() } });
             return execution.id;
@@ -50,7 +51,8 @@ let SplitExecutionService = class SplitExecutionService {
             const receipt = await tx.salaryReceipt.findFirst({ where: { id: receiptId, userId }, include: { splitExecution: true, collectionAccount: { include: { ledgerAccount: true } } } });
             if (!receipt)
                 throw new NotFoundException('Confirmed salary receipt not found');
-            const approved = await tx.kYCVerification.findFirst({ where: { userId, status: KycStatus.APPROVED }, select: { id: true } });
+            const latestKyc = await tx.kYCVerification.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { status: true } });
+            const approved = latestKyc?.status === KycStatus.APPROVED;
             let execution = receipt.splitExecution;
             if (!approved) {
                 if (!execution)
@@ -235,7 +237,7 @@ let SplitExecutionService = class SplitExecutionService {
         }
         catch (error) {
             if (error instanceof PaystackHttpError && error.statusCode >= 400 && error.statusCode < 500) {
-                await this.recordRejectedTransfer(id, error.message);
+                await this.recordRejectedTransfer(id, error.statusCode);
                 return;
             }
             await this.markReconciliationRequired(id);
@@ -257,7 +259,7 @@ let SplitExecutionService = class SplitExecutionService {
             throw new ConflictException('Collection ledger account is missing');
         await this.ledger.postInTransaction(tx, { reference: `transfer:release:${transfer.id}`, idempotencyKey: `transfer:release:${transfer.id}`, description: 'Release reserved funds after failed or reversed transfer', currency: transfer.payment.currency, splitExecutionId: transfer.splitExecutionId ?? undefined, entries: [{ ledgerAccountId: transfer.beneficiary.ledgerAccount.id, direction: LedgerDirection.DEBIT, amountMinor: amount }, { ledgerAccountId: collection.ledgerAccount.id, direction: LedgerDirection.CREDIT, amountMinor: amount }] });
     }
-    async recordRejectedTransfer(id, message) {
+    async recordRejectedTransfer(id, statusCode) {
         await this.prisma.$transaction(async (tx) => {
             const transfer = await tx.transfer.findUnique({ where: { id }, include: { payment: true, beneficiary: { include: { ledgerAccount: true } }, splitExecution: true, splitAllocation: true } });
             if (!transfer || transfer.status !== TransferStatus.PROCESSING)
@@ -267,7 +269,7 @@ let SplitExecutionService = class SplitExecutionService {
                 return;
             await this.reverseReservation(tx, transfer, transfer.payment.amountMinor);
             await tx.transfer.update({ where: { id }, data: { status: TransferStatus.FAILED, requiresReconciliation: false } });
-            await tx.payment.update({ where: { id: transfer.paymentId }, data: { status: PaymentStatus.FAILED, metadata: { errorCode: 'PAYSTACK_REJECTED', message } } });
+            await tx.payment.update({ where: { id: transfer.paymentId }, data: { status: PaymentStatus.FAILED, metadata: { errorCode: 'PAYSTACK_REJECTED', providerStatusCode: statusCode } } });
             if (transfer.splitAllocationId)
                 await tx.splitAllocation.update({ where: { id: transfer.splitAllocationId }, data: { status: SplitAllocationStatus.FAILED, allocatedMinor: BigInt(0), reason: 'PAYSTACK_REJECTED' } });
             if (transfer.splitExecutionId) {

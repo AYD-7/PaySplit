@@ -43,17 +43,17 @@ export declare class CollectionAccountsService {
         createdAt: Date;
         updatedAt: Date;
         userId: string;
-        currency: string;
-        ledgerAccountId: string | null;
-        isActive: boolean;
-        bankName: string | null;
+        provider: string | null;
+        status: CollectionAccountStatus;
+        providerAccountId: string | null;
+        providerCustomerCode: string | null;
         accountName: string | null;
         accountNumberCiphertext: string | null;
         accountNumberLast4: string | null;
-        status: CollectionAccountStatus;
-        provider: string | null;
-        providerAccountId: string | null;
-        providerCustomerCode: string | null;
+        bankName: string | null;
+        currency: string;
+        isActive: boolean;
+        ledgerAccountId: string | null;
     }, never, import("@prisma/client/runtime/client").DefaultArgs, {
         omit: Prisma.GlobalOmitConfig | undefined;
     }>;

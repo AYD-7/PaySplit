@@ -32,6 +32,9 @@ export class PaystackClient {
   fetchCustomer(customerCode:string) {
     return this.request<{customer_code:string;dedicated_account?:PaystackDedicatedAccount|null}>(`/customer/${encodeURIComponent(customerCode)}`);
   }
+  fetchCustomerByEmail(email:string) {
+    return this.request<{customer_code:string;dedicated_account?:PaystackDedicatedAccount|null}>(`/customer/${encodeURIComponent(email)}`);
+  }
   verifyTransaction(reference:string) {
     return this.request<PaystackVerifiedTransaction>(`/transaction/verify/${encodeURIComponent(reference)}`);
   }

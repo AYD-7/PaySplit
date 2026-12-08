@@ -134,6 +134,8 @@ model KYCVerification {
   providerReference String?
   status            KycStatus @default(NOT_STARTED)
   identityType      String?
+  consentedAt       DateTime? @db.Timestamptz(6)
+  failureCode       String?
   startedAt         DateTime? @db.Timestamptz(6)
   completedAt       DateTime? @db.Timestamptz(6)
   createdAt         DateTime  @default(now()) @db.Timestamptz(6)

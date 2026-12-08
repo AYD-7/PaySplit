@@ -65,6 +65,8 @@ export declare const KYCVerificationScalarFieldEnum: {
     readonly providerReference: "providerReference";
     readonly status: "status";
     readonly identityType: "identityType";
+    readonly consentedAt: "consentedAt";
+    readonly failureCode: "failureCode";
     readonly startedAt: "startedAt";
     readonly completedAt: "completedAt";
     readonly createdAt: "createdAt";

@@ -2,10 +2,10 @@
 
 ## Current status
 
-The schema can store KYC verification records and status, but there is no provider adapter, verification endpoint, webhook, consent flow, or successful KYC state transition. The presence of a KYC row must not be interpreted as verified identity. Enforce approval on the server before any restricted payment action.
+The API exposes authenticated status, consented submission, and server-side refresh endpoints, plus a public signed webhook endpoint. The provider-neutral `KycProvider` port currently has a Dojah sandbox adapter. The browser receives only public widget identifiers. Opaque per-attempt references are stored; raw identity data and provider webhook payloads are not persisted. Status transitions are based on signed webhook or server-to-server verification, and disbursement remains server-gated on the latest approved attempt. A completed widget flow is not itself proof of approval.
 
 ## Dojah assessment
 
-Dojah's official EasyOnboard documentation describes an identity flow supporting document capture and liveness-related checks. That documents product capability only; this repository has no Dojah credentials, configured project, or sandbox verification run. See [Dojah EasyOnboard](https://docs.dojah.io/overview/identity-hub/easy-onboard).
+Dojah's official [EasyOnboard](https://docs.dojah.io/api-reference/widget-sdks/web-javascript.md) widget integration uses public app/key/widget identifiers and opaque references; server verification uses the secret and app ID. Webhook signatures are HMAC SHA-256 over the raw JSON bytes using the subscription signing secret ([signature docs](https://docs.dojah.io/api-reference/core-concepts/webhooks-signatures.md)). The adapter is sandbox-only and no credentials or sandbox round trip were available for this milestone.
 
-Before selecting it, confirm the exact NIN/BVN checks, liveness options, consent/data-retention terms, sandbox access, and required Nigerian operating approvals with Dojah. Keep the integration behind a provider-neutral interface and accept final status only from a verified server callback or server-to-server result.
+Configure `DOJAH_REQUIRED_STEPS` to match actual successful result keys for the chosen flow. An absent configured step prevents approval. Before production, confirm the exact identity checks, liveness options, consent/data-retention terms, sandbox access, and operating approvals with Dojah. Production mode is deliberately unavailable.

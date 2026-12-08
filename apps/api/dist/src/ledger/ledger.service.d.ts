@@ -24,18 +24,18 @@ export declare class LedgerService {
             createdAt: Date;
             currency: string;
             ledgerAccountId: string;
+            amountMinor: bigint;
             ledgerTransactionId: string;
             direction: LedgerDirection;
-            amountMinor: bigint;
         }[];
     } & {
         id: string;
         createdAt: Date;
-        description: string;
         currency: string;
-        reference: string;
+        description: string;
         idempotencyKey: string;
         splitExecutionId: string | null;
+        reference: string;
     }>;
     postInTransaction(tx: Prisma.TransactionClient, input: PostLedgerTransaction): Promise<{
         entries: {
@@ -43,17 +43,17 @@ export declare class LedgerService {
             createdAt: Date;
             currency: string;
             ledgerAccountId: string;
+            amountMinor: bigint;
             ledgerTransactionId: string;
             direction: LedgerDirection;
-            amountMinor: bigint;
         }[];
     } & {
         id: string;
         createdAt: Date;
-        description: string;
         currency: string;
-        reference: string;
+        description: string;
         idempotencyKey: string;
         splitExecutionId: string | null;
+        reference: string;
     }>;
 }

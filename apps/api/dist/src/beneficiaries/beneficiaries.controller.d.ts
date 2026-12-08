@@ -6,26 +6,26 @@ export declare class BeneficiariesController {
     list(user: AuthenticatedUser): import("../../generated/prisma/internal/prismaNamespace.js").PrismaPromise<{
         id: string;
         createdAt: Date;
-        name: string;
-        category: string;
-        currency: string;
-        bankCode: string | null;
-        bankName: string | null;
         accountName: string | null;
         accountNumberLast4: string | null;
+        bankName: string | null;
+        currency: string;
+        name: string;
+        category: string;
+        bankCode: string | null;
         narration: string | null;
     }[]>;
     create(user: AuthenticatedUser, body: any): Promise<{
         id: string;
         createdAt: Date;
-        name: string;
-        category: string;
-        currency: string;
-        isArchived: boolean;
-        bankCode: string | null;
-        bankName: string | null;
         accountName: string | null;
         accountNumberLast4: string | null;
+        bankName: string | null;
+        currency: string;
+        name: string;
+        category: string;
+        isArchived: boolean;
+        bankCode: string | null;
         narration: string | null;
     }>;
     archive(user: AuthenticatedUser, id: string): Promise<{

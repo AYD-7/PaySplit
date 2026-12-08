@@ -6,6 +6,8 @@ PaySplit has a Paystack test-only adapter. It refuses to run unless `PAYSTACK_MO
 
 Incoming `charge.success` is independently verified through Paystack and must match the stored active dedicated account, NGN currency, amount, transaction reference, successful status, and test domain. A unique provider event and provider transaction key prevent duplicate salary credit. Salary receipt, execution, allocation rows, and ledger postings are committed together. KYC approval gates allocations; unapproved receipts are recorded as blocked and can be run later from the user's transaction history.
 
+Customer/DVA provisioning retries first retrieve the existing Paystack customer by email and then inspect its assigned DVA before attempting creation again. This handles the common timeout-after-provider-created case without creating a second customer/account. Transfer initiation is different: if the request outcome is uncertain, the transfer is marked for reconciliation and the initiation endpoint is not retried. Explicit provider 4xx rejections release the reservation and are recorded as failed. Reconciliation retrieves the provider transfer by reference and only settles/reverses/releases funds after a confirmed provider state.
+
 Internal Wallet allocations post directly to the double-entry ledger. Beneficiary allocations reserve funds and are sent to Paystack after the database transaction commits. They remain pending or require reconciliation until a provider status confirms success, failure, or reversal. Ambiguous initiation outcomes are not retried automatically. Manual Run Now locks the receipt and rejects an already processed execution.
 
 ## Scope and limits

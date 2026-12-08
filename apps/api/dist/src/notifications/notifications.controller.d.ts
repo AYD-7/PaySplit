@@ -6,9 +6,9 @@ export declare class NotificationsController {
     list(user: AuthenticatedUser): import("../../generated/prisma/internal/prismaNamespace.js").PrismaPromise<{
         id: string;
         createdAt: Date;
+        status: import("../../generated/prisma/enums.js").NotificationStatus;
         type: string;
         title: string;
-        status: import("../../generated/prisma/enums.js").NotificationStatus;
         body: string;
         sentAt: Date | null;
     }[]>;
