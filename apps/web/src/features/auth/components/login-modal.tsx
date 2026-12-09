@@ -182,25 +182,25 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
               />
             </div>
             <h1
-              className="mt-1 text-center text-[18px] font-semibold leading-6 tracking-[-0.02em]"
+              className="mt-1 text-center text-[22px] font-semibold leading-7 tracking-[-0.02em]"
               id="login-title"
             >
               Welcome back!
             </h1>
-            <p className="mt-0.5 text-center text-[11px] leading-4 text-[#7b8793]">
+            <p className="mt-1 text-center text-[14px] leading-5 text-[#7b8793]">
               Please enter your details, to log in to your account!
             </p>
 
             <form className="mt-5 grid gap-3" noValidate onSubmit={submit}>
               <fieldset className="contents" disabled={form.formState.isSubmitting}>
                 <div className="grid gap-1.5">
-                  <label className="text-[11px] font-medium text-[#394656]" htmlFor="login-email">
+                  <label className="text-[14px] font-medium text-[#394656]" htmlFor="login-email">
                     Email
                   </label>
                   <Input
                     autoComplete="email"
                     autoFocus
-                    className="min-h-[44px] rounded-[8px] border-[#dfe5eb] px-3 py-2 text-[13px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
+                    className="min-h-[48px] rounded-[8px] border-[#dfe5eb] px-3 py-2 text-[16px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
                     id="login-email"
                     placeholder="Enter your email"
                     type="email"
@@ -213,7 +213,7 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
                     }}
                   />
                   {form.formState.errors.email && (
-                    <p className="text-[11px] text-danger" id="login-email-error">
+                    <p className="text-[13px] text-danger" id="login-email-error">
                       {form.formState.errors.email.message}
                     </p>
                   )}
@@ -221,7 +221,7 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
 
                 <div className="grid gap-1.5">
                   <label
-                    className="text-[11px] font-medium text-[#394656]"
+                    className="text-[14px] font-medium text-[#394656]"
                     htmlFor="login-password"
                   >
                     Password
@@ -229,7 +229,7 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
                   <div className="relative">
                     <Input
                       autoComplete="current-password"
-                      className="min-h-[44px] rounded-[8px] border-[#dfe5eb] px-3 py-2 pr-11 text-[13px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
+                      className="min-h-[48px] rounded-[8px] border-[#dfe5eb] px-3 py-2 pr-11 text-[16px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
                       id="login-password"
                       placeholder="••••••••"
                       type={showPassword ? 'text' : 'password'}
@@ -253,13 +253,13 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
                     </button>
                   </div>
                   {form.formState.errors.password && (
-                    <p className="text-[11px] text-danger" id="login-password-error">
+                    <p className="text-[13px] text-danger" id="login-password-error">
                       {form.formState.errors.password.message}
                     </p>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px]">
                   <label className="inline-flex min-h-6 cursor-pointer items-center gap-1.5 text-[#4d5967]">
                     <input
                       checked={rememberMe}
@@ -287,13 +287,13 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
               </fieldset>
 
               {form.formState.errors.root?.server && (
-                <p className="text-[12px] text-danger" role="alert">
+                <p className="text-[14px] text-danger" role="alert">
                   {form.formState.errors.root.server.message}
                 </p>
               )}
 
               <Button
-                className="min-h-[46px] rounded-[8px] bg-landing-blue text-[13px] font-medium transition-colors hover:bg-landing-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111418] active:translate-y-px disabled:cursor-wait"
+                className="min-h-[48px] rounded-[8px] bg-landing-blue text-[15px] font-medium transition-colors hover:bg-landing-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111418] active:translate-y-px disabled:cursor-wait"
                 disabled={form.formState.isSubmitting}
                 type="submit"
               >
@@ -301,7 +301,7 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
               </Button>
             </form>
 
-            <p className="mt-3 text-center text-[11px] text-[#778391]">
+            <p className="mt-4 text-center text-[13px] text-[#778391]">
               Don&apos;t have an account?{' '}
               <Link
                 className="rounded-sm text-[#168fd4] hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-landing-blue"

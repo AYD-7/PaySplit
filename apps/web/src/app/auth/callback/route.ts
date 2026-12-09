@@ -8,7 +8,13 @@ export async function GET(request: NextRequest) {
   if (!url || !key)
     return NextResponse.redirect(new URL('/sign-in?error=auth_not_configured', request.url));
   const code = request.nextUrl.searchParams.get('code');
-  if (!code) return NextResponse.redirect(new URL('/sign-in?error=missing_code', request.url));
+  const tokenHash = request.nextUrl.searchParams.get('token_hash');
+  const requestedNext = request.nextUrl.searchParams.get('next');
+  const next =
+    requestedNext === '/recover' || requestedNext === '/register' ? requestedNext : '/dashboard';
+  if (!code && !tokenHash) {
+    return NextResponse.redirect(new URL(`${next}?error=missing_code`, request.url));
+  }
   const cookieStore = await cookies();
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -20,9 +26,25 @@ export async function GET(request: NextRequest) {
       },
     },
   });
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  const next = request.nextUrl.searchParams.get('next') === '/recover' ? '/recover' : '/dashboard';
+  const tokenType = request.nextUrl.searchParams.get('type');
+  const supportedTokenTypes = [
+    'signup',
+    'invite',
+    'magiclink',
+    'recovery',
+    'email_change',
+    'email',
+  ];
+  const result = code
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : tokenType && supportedTokenTypes.includes(tokenType)
+      ? await supabase.auth.verifyOtp({
+          token_hash: tokenHash!,
+          type: tokenType as
+            'signup' | 'invite' | 'magiclink' | 'recovery' | 'email_change' | 'email',
+        })
+      : { error: new Error('Unsupported confirmation link') };
   return NextResponse.redirect(
-    new URL(error ? '/sign-in?error=verification_failed' : next, request.url),
+    new URL(result.error ? `${next}?error=verification_failed` : next, request.url),
   );
 }

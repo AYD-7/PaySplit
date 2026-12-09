@@ -27,10 +27,12 @@ declare global {
 /** Loads Dojah's hosted capture widget; callbacks never set verification status locally. */
 export function DojahVerification({
   submission,
+  buttonLabel = 'Open verification',
   onSuccess,
   onMessage,
 }: {
   submission: KycSubmission;
+  buttonLabel?: string;
   onSuccess: () => void;
   onMessage: (message: string) => void;
 }) {
@@ -61,7 +63,7 @@ export function DojahVerification({
   return (
     <>
       <Button disabled={!ready} onClick={openWidget}>
-        {ready ? 'Open verification' : 'Loading secure verification…'}
+        {ready ? buttonLabel : 'Loading secure verification…'}
       </Button>
       <Script
         src="https://widget.dojah.io/widget.js"

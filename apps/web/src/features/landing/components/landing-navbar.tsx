@@ -13,7 +13,7 @@ const mobileItems: Array<{ label: string; href?: string }> = [
   { label: 'Blog' },
   { label: 'Contact' },
   { label: 'Login' },
-  { label: 'Get Started', href: '/register' },
+  { label: 'Get Started' },
 ] as const;
 
 function MobileNavigation({
@@ -23,6 +23,7 @@ function MobileNavigation({
   closeButtonRef,
   panelRef,
   onLoginClick,
+  onRegisterClick,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -30,6 +31,7 @@ function MobileNavigation({
   closeButtonRef: RefObject<HTMLButtonElement | null>;
   panelRef: RefObject<HTMLElement | null>;
   onLoginClick: (trigger?: HTMLButtonElement) => void;
+  onRegisterClick: (trigger?: HTMLButtonElement) => void;
 }) {
   const prefersReducedMotion =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -100,6 +102,14 @@ function MobileNavigation({
                   >
                     Login
                   </button>
+                ) : item.label === 'Get Started' ? (
+                  <button
+                    className="inline-flex min-h-14 items-center text-2xl font-medium tracking-tight text-[#1688ce] transition-colors hover:text-[#101418] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#28a8f2] sm:text-3xl"
+                    onClick={() => onRegisterClick()}
+                    type="button"
+                  >
+                    Get Started
+                  </button>
                 ) : (
                   <span className="inline-flex min-h-14 items-center text-2xl font-medium tracking-tight text-[#101418]/55 sm:text-3xl">
                     {item.label}
@@ -116,8 +126,10 @@ function MobileNavigation({
 
 export function LandingNavbar({
   onLoginClick,
+  onRegisterClick,
 }: {
   onLoginClick: (trigger?: HTMLButtonElement) => void;
+  onRegisterClick: (trigger?: HTMLButtonElement) => void;
 }) {
   const [isMenuRendered, setIsMenuRendered] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -126,6 +138,7 @@ export function LandingNavbar({
   const panelRef = useRef<HTMLElement>(null);
   const shouldRestoreFocusRef = useRef(false);
   const openLoginAfterMenuClosesRef = useRef(false);
+  const openRegisterAfterMenuClosesRef = useRef(false);
 
   const closeMenu = useCallback(() => {
     shouldRestoreFocusRef.current = true;
@@ -142,13 +155,22 @@ export function LandingNavbar({
     closeMenu();
   };
 
+  const openRegisterFromMenu = () => {
+    openRegisterAfterMenuClosesRef.current = true;
+    closeMenu();
+  };
+
   const finishMenuClose = useCallback(() => {
     setIsMenuRendered(false);
     if (openLoginAfterMenuClosesRef.current) {
       openLoginAfterMenuClosesRef.current = false;
       window.setTimeout(() => onLoginClick(menuButtonRef.current ?? undefined), 0);
     }
-  }, [onLoginClick]);
+    if (openRegisterAfterMenuClosesRef.current) {
+      openRegisterAfterMenuClosesRef.current = false;
+      window.setTimeout(() => onRegisterClick(menuButtonRef.current ?? undefined), 0);
+    }
+  }, [onLoginClick, onRegisterClick]);
 
   useEffect(() => {
     if (!isMenuRendered) {
@@ -250,12 +272,13 @@ export function LandingNavbar({
           >
             Login <span aria-hidden="true">→</span>
           </button>
-          <Link
+          <button
             className="hidden min-h-9 items-center justify-center gap-1 rounded-md bg-landing-blue px-2.5 font-semibold text-white no-underline transition duration-200 ease-out hover:bg-landing-blue/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-px active:brightness-90 min-[500px]:inline-flex min-[500px]:min-h-6 min-[500px]:px-2 min-[900px]:min-h-9 min-[900px]:px-4"
-            href="/register"
+            onClick={(event) => onRegisterClick(event.currentTarget)}
+            type="button"
           >
             Get Started <span aria-hidden="true">→</span>
-          </Link>
+          </button>
 
           <button
             aria-controls="mobile-navigation"
@@ -278,6 +301,7 @@ export function LandingNavbar({
           onClose={closeMenu}
           onTransitionEnd={handlePanelTransitionEnd}
           onLoginClick={openLoginFromMenu}
+          onRegisterClick={openRegisterFromMenu}
           panelRef={panelRef}
         />
       )}

@@ -1,7 +1,13 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getKycStatus, refreshKycSubmission, startKycSubmission } from '../services/kyc.service';
+import {
+  getKycProfileBasics,
+  getKycStatus,
+  refreshKycSubmission,
+  saveKycProfileBasics,
+  startKycSubmission,
+} from '../services/kyc.service';
 
 // Provider callbacks are only prompts to refresh. Approval always comes from the API status.
 export function useKycWorkflow() {
@@ -16,6 +22,14 @@ export function useKycWorkflow() {
         ? 5000
         : false,
   });
+  const profile = useQuery({
+    queryKey: ['kyc-profile-basics'],
+    queryFn: getKycProfileBasics,
+  });
+  const saveProfile = useMutation({
+    mutationFn: saveKycProfileBasics,
+    onSuccess: (result) => cache.setQueryData(['kyc-profile-basics'], result),
+  });
   const start = useMutation({
     mutationFn: startKycSubmission,
     onSuccess: () => cache.invalidateQueries({ queryKey: ['kyc-status'] }),
@@ -25,5 +39,5 @@ export function useKycWorkflow() {
     onSuccess: () => cache.invalidateQueries({ queryKey: ['kyc-status'] }),
     onError: () => cache.invalidateQueries({ queryKey: ['kyc-status'] }),
   });
-  return { status, start, refresh };
+  return { status, profile, saveProfile, start, refresh };
 }
