@@ -10,21 +10,27 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, UseGuards, } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import { createBeneficiarySchema } from './beneficiary.schemas.js';
+import { createBeneficiarySchema, } from './beneficiary.schemas.js';
 import { BeneficiariesService } from './beneficiaries.service.js';
 let BeneficiariesController = class BeneficiariesController {
     service;
     constructor(service) {
         this.service = service;
     }
-    list(user) { return this.service.list(user.id); }
-    create(user, body) { return this.service.create(user.id, body); }
-    archive(user, id) { return this.service.archive(user.id, id); }
+    list(user) {
+        return this.service.list(user.id);
+    }
+    create(user, body) {
+        return this.service.create(user.id, body);
+    }
+    archive(user, id) {
+        return this.service.archive(user.id, id);
+    }
 };
 __decorate([
     Get(),
@@ -35,7 +41,9 @@ __decorate([
 ], BeneficiariesController.prototype, "list", null);
 __decorate([
     Post(),
-    ApiOperation({ summary: 'Save an external recipient; payout details are encrypted and responses mask the account number' }),
+    ApiOperation({
+        summary: 'Save an external recipient; payout details are encrypted and responses mask the account number',
+    }),
     __param(0, CurrentUser()),
     __param(1, Body(new ZodValidationPipe(createBeneficiarySchema))),
     __metadata("design:type", Function),

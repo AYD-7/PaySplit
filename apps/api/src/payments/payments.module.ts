@@ -10,5 +10,15 @@ import { SplitExecutionService } from './split-execution.service.js';
 import { LedgerModule } from '../ledger/ledger.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 
-@Module({imports:[AuthModule,UsersModule,LedgerModule,NotificationsModule],controllers:[CollectionAccountsController,PaystackWebhookController],providers:[PaystackClient,CollectionAccountsService,PaystackWebhookService,SplitExecutionService],exports:[PaystackClient,SplitExecutionService]})
+@Module({
+  imports: [AuthModule, UsersModule, LedgerModule, NotificationsModule],
+  controllers: [CollectionAccountsController, PaystackWebhookController],
+  providers: [
+    PaystackClient,
+    CollectionAccountsService,
+    PaystackWebhookService,
+    SplitExecutionService,
+  ],
+  exports: [PaystackClient, SplitExecutionService],
+})
 export class PaymentsModule {}

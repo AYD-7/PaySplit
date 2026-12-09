@@ -20,7 +20,9 @@ let NotificationsController = class NotificationsController {
     constructor(service) {
         this.service = service;
     }
-    list(user) { return this.service.list(user.id); }
+    list(user) {
+        return this.service.list(user.id);
+    }
 };
 __decorate([
     Get(),

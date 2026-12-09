@@ -13,7 +13,11 @@ import { AuthGuard } from '../auth/auth.guard.js';
 let WalletsModule = class WalletsModule {
 };
 WalletsModule = __decorate([
-    Module({ imports: [AuthModule, UsersModule], controllers: [WalletsController], providers: [WalletsService, AuthGuard] })
+    Module({
+        imports: [AuthModule, UsersModule],
+        controllers: [WalletsController],
+        providers: [WalletsService, AuthGuard],
+    })
 ], WalletsModule);
 export { WalletsModule };
 //# sourceMappingURL=wallets.module.js.map

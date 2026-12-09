@@ -1,3 +1,6 @@
 # Email
 
-Resend is a planned option for transactional email. No provider account or integration is configured. Required events include welcome/verification, verification result, disbursement receipt, failure notices, and monthly summaries. Never send secrets or unnecessary PII in email.
+Email delivery is not implemented and no email provider has been selected or configured. If
+transactional email is added, possible events include sign-in verification, KYC outcome, receipt,
+and transfer status. Keep account credentials, identity data, and unnecessary personal information
+out of messages.

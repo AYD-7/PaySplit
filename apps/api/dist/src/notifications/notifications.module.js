@@ -13,7 +13,12 @@ import { NotificationsService } from './notifications.service.js';
 let NotificationsModule = class NotificationsModule {
 };
 NotificationsModule = __decorate([
-    Module({ imports: [AuthModule, UsersModule], controllers: [NotificationsController], providers: [NotificationsService, AuthGuard], exports: [NotificationsService] })
+    Module({
+        imports: [AuthModule, UsersModule],
+        controllers: [NotificationsController],
+        providers: [NotificationsService, AuthGuard],
+        exports: [NotificationsService],
+    })
 ], NotificationsModule);
 export { NotificationsModule };
 //# sourceMappingURL=notifications.module.js.map

@@ -16,7 +16,17 @@ import { KycService } from './kyc.service.js';
 let KycModule = class KycModule {
 };
 KycModule = __decorate([
-    Module({ imports: [AuthModule, UsersModule], controllers: [KycController, DojahWebhookController], providers: [KycService, DojahKycProvider, AuthGuard, { provide: KYC_PROVIDER, useExisting: DojahKycProvider }], exports: [KycService] })
+    Module({
+        imports: [AuthModule, UsersModule],
+        controllers: [KycController, DojahWebhookController],
+        providers: [
+            KycService,
+            DojahKycProvider,
+            AuthGuard,
+            { provide: KYC_PROVIDER, useExisting: DojahKycProvider },
+        ],
+        exports: [KycService],
+    })
 ], KycModule);
 export { KycModule };
 //# sourceMappingURL=kyc.module.js.map

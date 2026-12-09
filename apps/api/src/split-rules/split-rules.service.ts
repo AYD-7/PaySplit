@@ -1,18 +1,80 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { z } from 'zod';
-import { createSplitRuleSchema } from './split-rule.schemas.js';
-type Input=z.infer<typeof createSplitRuleSchema>;
+import type { CreateSplitRuleInput } from './split-rule.schemas.js';
 @Injectable()
 export class SplitRulesService {
- constructor(private readonly prisma:PrismaService){}
- async list(userId:string){const rules=await this.prisma.splitRule.findMany({where:{userId},include:{wallet:{select:{id:true,name:true}},beneficiary:{select:{id:true,name:true}}},orderBy:[{priority:'asc'},{createdAt:'asc'},{id:'asc'}]});return rules.map(rule=>({...rule,fixedMinor:rule.fixedMinor?.toString()??null}));}
- async create(userId:string,input:Input){
-   if(input.destinationType==='WALLET'){if(!await this.prisma.wallet.findFirst({where:{id:input.destinationId,userId,isArchived:false}})) throw new NotFoundException('Wallet not found');}
-   else if(!await this.prisma.beneficiary.findFirst({where:{id:input.destinationId,userId,isArchived:false}})) throw new NotFoundException('Beneficiary not found');
-   try{const rule=await this.prisma.splitRule.create({data:{userId,name:input.name,method:input.method,fixedMinor:input.method==='FIXED'?BigInt(input.fixedMinor):null,percentageBps:input.method==='PERCENTAGE'?input.percentageBps:null,priority:input.priority,walletId:input.destinationType==='WALLET'?input.destinationId:null,beneficiaryId:input.destinationType==='BENEFICIARY'?input.destinationId:null},include:{wallet:true,beneficiary:true}});return {...rule,fixedMinor:rule.fixedMinor?.toString()??null};}
-   catch(error){if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002') throw new ConflictException('This destination already has a split rule');throw error;}
- }
- async pause(userId:string,id:string){const result=await this.prisma.splitRule.updateMany({where:{id,userId},data:{isActive:false}});if(!result.count) throw new NotFoundException('Split rule not found');return {id,isActive:false};}
+  constructor(private readonly prisma: PrismaService) {}
+  async list(userId: string) {
+    const rules = await this.prisma.splitRule.findMany({
+      where: { userId },
+      include: {
+        wallet: { select: { id: true, name: true } },
+        beneficiary: { select: { id: true, name: true } },
+      },
+      orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return rules.map((rule) => ({
+      ...rule,
+      fixedMinor: rule.fixedMinor?.toString() ?? null,
+    }));
+  }
+  async create(userId: string, input: CreateSplitRuleInput) {
+    if (input.destinationType === 'WALLET') {
+      if (
+        !(await this.prisma.wallet.findFirst({
+          where: { id: input.destinationId, userId, isArchived: false },
+        }))
+      )
+        throw new NotFoundException('Wallet not found');
+    } else if (
+      !(await this.prisma.beneficiary.findFirst({
+        where: { id: input.destinationId, userId, isArchived: false },
+      }))
+    )
+      throw new NotFoundException('Beneficiary not found');
+    try {
+      const rule = await this.prisma.splitRule.create({
+        data: {
+          userId,
+          name: input.name,
+          method: input.method,
+          fixedMinor:
+            input.method === 'FIXED' ? BigInt(input.fixedMinor) : null,
+          percentageBps:
+            input.method === 'PERCENTAGE' ? input.percentageBps : null,
+          priority: input.priority,
+          walletId:
+            input.destinationType === 'WALLET' ? input.destinationId : null,
+          beneficiaryId:
+            input.destinationType === 'BENEFICIARY'
+              ? input.destinationId
+              : null,
+        },
+        include: { wallet: true, beneficiary: true },
+      });
+      return { ...rule, fixedMinor: rule.fixedMinor?.toString() ?? null };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      )
+        throw new ConflictException(
+          'This destination already has a split rule',
+        );
+      throw error;
+    }
+  }
+  async pause(userId: string, id: string) {
+    const result = await this.prisma.splitRule.updateMany({
+      where: { id, userId },
+      data: { isActive: false },
+    });
+    if (!result.count) throw new NotFoundException('Split rule not found');
+    return { id, isActive: false };
+  }
 }

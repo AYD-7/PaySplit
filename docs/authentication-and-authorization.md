@@ -1,7 +1,18 @@
 # Authentication and authorization
 
-Authentication answers “who signed in?” Authorization answers “what can this person do?” They are separate checks.
+Supabase Auth handles registration, sign-in, password recovery, email confirmation, and browser
+sessions. The frontend sends the session access token to protected API routes as
+`Authorization: Bearer <token>`.
 
-The source brief identifies Supabase Auth as the intended authentication service. The API must validate access tokens and then check user ownership, KYC state, and admin permission on every restricted operation. The current code does not verify tokens or enforce product permissions. Do not treat a frontend route guard as a security boundary.
+The API's `AuthGuard` verifies the token by calling Supabase Auth's `getUser`; it does not trust
+user IDs or KYC/payment state supplied by the browser. A verified Supabase identity is synchronized
+to an internal `User`, and controllers use that internal ID for owner-scoped queries. Missing or
+invalid tokens are rejected before protected operations run.
 
-Email verification and KYC are distinct. A user may be allowed to configure destinations before KYC, but disbursement is blocked until the required verification stages pass.
+Authentication establishes the user identity. Authorization is enforced separately by scoping
+Wallet, Beneficiary, split-rule, collection-account, KYC, and transaction records to that user.
+Transaction details and reconciliation requests return not found when the record is not owned by the
+caller. Financial execution also checks the latest KYC attempt on the server.
+
+The schema contains customer and administrator roles, but administrator routes and policies are not
+implemented. Do not treat the stored role as an admin access system.

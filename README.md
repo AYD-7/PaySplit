@@ -1,43 +1,101 @@
 # PaySplit
 
-PaySplit helps salaried people divide confirmed salary payments between savings Wallets and Beneficiaries using rules they choose. This milestone implements the authenticated application shell, core destination and split-rule flows, and database foundation. Automated salary payment and payout remain unimplemented.
+PaySplit is a salary allocation web application. A user configures internal savings Wallets,
+external Beneficiaries, and ordered fixed-amount or percentage rules. When a salary payment is
+confirmed, the API records the receipt and its allocations in an integer-minor-unit, double-entry
+ledger. Wallet movements are internal; Beneficiary transfers remain pending until Paystack confirms
+their outcome.
 
-## What it is intended to do
+## Project status
 
-Users configure fixed amount or percentage rules. When salary has actually arrived and is confirmed, PaySplit can apply those rules in order, record every movement in a double-entry ledger, and show the result. An expected salary date is a reminder only. KYC approval is required before restricted money movement.
+The repository contains a working Next.js frontend and NestJS API, Supabase bearer-token
+authentication, PostgreSQL persistence through Prisma 7, payment and KYC provider adapters
+restricted to test/sandbox mode, and API tests using fixtures. No Paystack or Dojah credentials or
+real provider round trip have been verified. Deployment to Vercel, Render, and Supabase is a
+documented target, not a live deployment. See [project status](docs/project-status.md) and
+[deployment readiness](docs/deployment.md).
 
-## Technology
+## Architecture
 
-- pnpm workspace
-- Next.js 16, React 19, TypeScript, Tailwind CSS 4 (web)
-- NestJS 12, TypeScript, ESM, Vitest (API)
-- Prisma 7 with PostgreSQL and the PostgreSQL driver adapter
-- Supabase PostgreSQL and Supabase Auth; the API verifies access tokens server-side.
+```mermaid
+flowchart LR
+  Browser[Next.js browser app] -->|Supabase access token| API[NestJS API]
+  Browser -->|sign in and session| Auth[Supabase Auth]
+  API -->|server-side token verification| Auth
+  API -->|Prisma 7| DB[(PostgreSQL)]
+  Paystack[Paystack test API and webhooks] --> API
+  API -->|verified transfer requests| Paystack
+  Browser -->|hosted identity widget| Dojah[Dojah sandbox]
+  Dojah -->|signed webhook / server verification| API
+```
 
-## Requirements
+The API verifies the Supabase token and scopes data operations to the resulting internal user.
+Paystack and Dojah calls are isolated behind provider code. Payment verification happens before
+database transactions; transfer initiation happens after ledger reservation commits. See
+[architecture](docs/architecture.md) for the salary lifecycle and transaction boundaries.
 
-Install Node.js 24 or later and pnpm 11. From the repository root run:
+## Requirements and local setup
+
+- Node.js 24 or later
+- pnpm 11 (the workspace pins pnpm 11.24.0)
+- Supabase project credentials and PostgreSQL URLs for a connected local run
+
+Install dependencies from the repository root:
 
 ```sh
 pnpm install
-pnpm dev:web
-pnpm dev:api
 ```
 
-The web app uses http://localhost:3000. The API uses port 4000 by default. Root scripts include `pnpm build:web`, `pnpm build:api`, `pnpm lint:web`, `pnpm lint:api`, `pnpm test:api`, and `pnpm test:e2e:api`. Swagger is served at `http://localhost:4000/docs`.
+Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to
+`apps/web/.env.local`. Add your own Supabase URL and publishable key to both apps; set API runtime
+and direct PostgreSQL URLs; generate a fresh 32-byte payout encryption key; and set
+`WEB_ORIGIN=http://localhost:3000`. Provider settings are optional for local work. Keep them in
+test/sandbox mode. See [environment variables](docs/environment-variables.md).
 
-## Environment and database
+Start the apps in separate terminals:
 
-Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env.local`. Set your Supabase project URL, publishable key, direct PostgreSQL URL, and runtime PostgreSQL URL. Generate a unique 32-byte payout encryption key and base64-encode it for `PAYOUT_ENCRYPTION_KEY`. Never commit env files. The initial schema migration has been applied to the configured project database; use `pnpm --dir apps/api exec prisma migrate status` to inspect it.
+```sh
+pnpm dev:api
+pnpm dev:web
+```
 
-## Repository layout
+The web app runs at <http://localhost:3000>. The API defaults to port 4000; Swagger is at
+<http://localhost:4000/docs> and health is at <http://localhost:4000/health>.
 
-`apps/web` is the Next.js App Router app. `apps/api` is the NestJS API and Prisma workspace. `docs/` contains setup, architecture, integration, security, feature status, and submission notes.
+## Common checks
 
-## Current status and limitations
+```sh
+pnpm test:api
+pnpm test:e2e:api
+pnpm lint:api
+pnpm lint:web
+pnpm format:check
+pnpm build:api
+pnpm build:web
+pnpm --dir apps/api exec prisma validate --config prisma7.config.ts
+pnpm --dir apps/api exec prisma generate --config prisma7.config.ts
+```
 
-See [project status](docs/project-status.md) for implemented flows and remaining work. The schema and split calculator do not yet initiate payment execution. KYC, Paystack, salary webhooks, ledger posting, and notifications are not integrated. The supplied Figma link was not accessible, so pixel parity is unverified.
+The web workspace does not currently define a separate test command. API integration tests use
+mocked provider calls and in-memory fixtures; they do not represent provider sandbox tests. Read
+[testing](docs/testing.md) before interpreting results.
 
-## Deployment
+## Database changes
 
-Deployment to Vercel (web), Render (API), and Supabase (database) is a planned free-tier path, not a verified deployment. See [deployment](docs/deployment.md).
+Prisma CLI uses `DIRECT_URL` from `apps/api/prisma7.config.ts`; the running API uses `DATABASE_URL`.
+Check the target project and `prisma migrate status` before deployment. Apply reviewed migrations
+with:
+
+```sh
+pnpm --dir apps/api exec prisma migrate deploy --config prisma7.config.ts
+```
+
+Never run reset, schema push, or migration resolution commands against a database with user or
+financial records. See [database design](docs/database-design.md) and
+[deployment](docs/deployment.md).
+
+## Repository guide
+
+- `apps/web`: Next.js App Router frontend
+- `apps/api`: NestJS API, Prisma schema, migrations, unit and integration tests
+- `docs`: architecture, setup, API, security, workflow, integration, and status documentation

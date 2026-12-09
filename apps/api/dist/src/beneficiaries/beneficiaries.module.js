@@ -13,7 +13,11 @@ import { AuthGuard } from '../auth/auth.guard.js';
 let BeneficiariesModule = class BeneficiariesModule {
 };
 BeneficiariesModule = __decorate([
-    Module({ imports: [AuthModule, UsersModule], controllers: [BeneficiariesController], providers: [BeneficiariesService, AuthGuard] })
+    Module({
+        imports: [AuthModule, UsersModule],
+        controllers: [BeneficiariesController],
+        providers: [BeneficiariesService, AuthGuard],
+    })
 ], BeneficiariesModule);
 export { BeneficiariesModule };
 //# sourceMappingURL=beneficiaries.module.js.map

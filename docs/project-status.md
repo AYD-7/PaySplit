@@ -1,33 +1,55 @@
 # Project status
 
-Updated 8 December 2026 (Milestone 4).
+Updated 9 December 2026.
 
 ## Implemented
 
-- Prisma 7 PostgreSQL schema, initial schema and collection-account encryption migrations, integer minor-unit ledger, double-entry posting service, idempotency constraints, and append-only ledger protections.
-- Supabase Auth bearer verification and user synchronization; owner-scoped Wallet, Beneficiary, split-rule, collection-account, KYC-status, notification, and transaction APIs.
-- AES-256-GCM encryption for payout account numbers.
-- Paystack test-mode customer/DVA, transaction verification, recipient, transfer, and transfer verification client. Incoming webhooks verify raw request bytes and are deduplicated by provider event and payment identity.
-- Atomic salary receipt, execution, allocation outcome, and ledger recording. Internal Wallet allocations post to the ledger; external Beneficiary allocations reserve funds and wait for provider status reconciliation.
-- Run Now row-lock and unique-execution protection, provider-status-confirmed transfer settlement, failure release, reversal compensation, and actual-record transaction history.
-- Next.js sign-in, registration, recovery, authenticated dashboard, collection-account request, and transaction history/detail screens.
-- Provider-independent KYC submission/status/review workflow with server-side finance gates, a sandbox-only Dojah adapter, raw-byte signed webhooks, conservative result evaluation, and no stored identity numbers.
-- Dashboard KYC status/actions and clearer transaction allocation/transfer detail with explicit Run Now and reconciliation actions.
-- Safe Paystack retries for customer/DVA provisioning by retrieving existing customer/account state before create; ambiguous transfer initiation still requires reconciliation and is never blindly retried.
+- Next.js web app for sign-in, registration, recovery, Wallets, Beneficiaries, split rules, KYC
+  status, dashboard, and financial transaction history/details.
+- NestJS API with Supabase bearer-token verification and owner-scoped product and transaction
+  routes.
+- Prisma 7 PostgreSQL schema for users, destinations, KYC attempts, collection accounts, payments,
+  salary receipts, executions, transfers, allocations, ledger entries, and webhook events.
+- AES-256-GCM encryption for stored Beneficiary account numbers; displayed payout account data is
+  masked.
+- Deterministic split calculation using integer minor units, original-salary percentages, stable
+  rule order, and full-or-skip fixed amounts.
+- Raw-body Paystack signature verification, independent incoming transaction verification,
+  idempotent salary recording, balanced ledger postings, Wallet allocation, and Beneficiary transfer
+  reservations.
+- Transfer confirmation, failure release, reversal compensation, and explicit reconciliation for
+  uncertain outcomes. External provider calls run outside database transactions.
+- KYC submission/status handling and server-side financial restrictions, with a sandbox-only Dojah
+  adapter. Provider results are not fabricated.
 
-## Validation in this milestone
+## Verification
 
-- Prisma 7.10.1 schema validation and generation passed. Prisma 7 generates TS sources; the Vitest resolver now maps source-level generated-client imports to those sources so integration tests do not load stale ignored JS artifacts.
-- API unit/integration suite: 27 tests across 8 files passed, including a fixture-backed full financial-flow integration test. API lint passed. Web lint passed.
-- The fixture-backed integration test verifies auth-guard behavior, wallet/beneficiary/rule setup, raw-body signature rejection and acceptance, salary idempotency, double-entry balance, wallet allocation, external transfer initiation outside the DB transaction, pending reconciliation, failed-transfer reservation release, confirmed settlement, duplicate Run Now rejection, transaction details, and cross-user denial. Existing split-calculator tests verify insufficient-funds behavior. The integration test uses mocked Paystack calls; it is not a live provider round trip.
-- API and web production builds passed; API lint and web lint passed. API tests passed: 27 tests across 8 files. API e2e starter passed: 1 test.
-- New additive migration `20261209110000_kyc_provider_workflow` adds nullable KYC consent/failure fields. It has not been applied. No migrations were run against the database.
-- No Paystack or Dojah credentials were supplied. No provider sandbox round trip or identity check was performed. Provider adapters are test-mode only; live money movement remains disabled.
+The last recorded Milestone 4 checks passed: API tests (27 tests across 8 files), API e2e starter (1
+test), API and web lint, API and web production builds, Prisma validation, and client generation.
+The full financial-flow test uses an in-memory database fixture and mocked provider calls; it does
+not establish a real provider integration or a database-backed HTTP flow. The web workspace has no
+standalone frontend test suite.
 
-## Remaining before a payment-ready pilot
+On 9 December 2026, read-only checks against the configured assessment database showed the initial,
+encryption, and salary-execution migrations recorded as finished.
+`20261209110000_kyc_provider_workflow` was pending. A schema diff reported only the two nullable
+columns in that migration. The migration was not applied during that verification because the
+configured Supabase database could not be cross-checked against an API `SUPABASE_URL` project
+setting.
 
-- Restore/verify direct database connectivity, inspect existing `SplitExecution` rows against the new amount constraint, review the migration diff against the live database, then apply the prepared migration.
-- Review and apply the additive KYC migration after confirming the target database and direct URL; no migrations have been applied in Milestone 4.
-- Run credentialed Paystack and Dojah sandbox round trips for account assignment, salary verification, transfers, webhook signatures, and identity results.
-- Configure operational reconciliation/monitoring, production Supabase callback URLs and secrets, and complete provider/compliance review before any production payment capability.
-- Configure production Supabase callback URLs, deployment secrets, operational monitoring, reconciliation queues, and production payment provider review.
+No Paystack webhook signing-secret configuration was confirmed. Dojah account registration is
+unavailable. No credentialed Paystack or Dojah sandbox round trip has been performed. Both adapters
+remain test/sandbox-only; live money movement is not enabled.
+
+## Remaining before deployment
+
+- Confirm the intended Supabase project and match API and web Auth settings to the database project;
+  review and apply the pending KYC migration only after that check.
+- Configure deployment environment variables, exact CORS origin, public API URL, auth callback URLs,
+  and webhook destinations.
+- Obtain Paystack test credentials and confirm the webhook signing-secret setup; obtain Dojah
+  sandbox access before exercising KYC provider calls.
+- Add operationally scheduled transfer reconciliation, alerting, and a real database-backed
+  HTTP/browser acceptance suite before a production pilot.
+- Complete regulatory, provider, and operational review. Production money movement is outside the
+  current implementation.

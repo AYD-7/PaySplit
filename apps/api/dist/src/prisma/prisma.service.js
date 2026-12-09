@@ -8,14 +8,15 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 var PrismaService_1;
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/prisma/client.js';
 let PrismaService = PrismaService_1 = class PrismaService extends PrismaClient {
     logger = new Logger(PrismaService_1.name);
     constructor() {
         const connectionString = process.env.DATABASE_URL;
-        if (!connectionString || connectionString.includes('SESSION_POOLER_CONNECTION_STRING'))
+        if (!connectionString ||
+            connectionString.includes('SESSION_POOLER_CONNECTION_STRING'))
             throw new Error('DATABASE_URL must be configured');
         super({ adapter: new PrismaPg({ connectionString }) });
     }
@@ -24,7 +25,9 @@ let PrismaService = PrismaService_1 = class PrismaService extends PrismaClient {
         await this.$queryRaw `SELECT 1`;
         this.logger.log('Prisma connected to PostgreSQL');
     }
-    async onModuleDestroy() { await this.$disconnect(); }
+    async onModuleDestroy() {
+        await this.$disconnect();
+    }
 };
 PrismaService = PrismaService_1 = __decorate([
     Injectable(),

@@ -1,19 +1,38 @@
-# Payments
+# Paystack integration
 
-## Implemented test-mode path
+## Implemented test-mode flow
 
-PaySplit has a Paystack test-only adapter. It refuses to run unless `PAYSTACK_MODE=test` and the secret key starts with `sk_test_`. It can create a customer and test-bank dedicated virtual account, verify incoming transactions, create transfer recipients, initiate test transfers, and verify transfer references. `POST /webhooks/paystack` uses the exact raw request bytes for signature verification. It supports Paystack's timestamped `t`/`v1` webhook signature with `PAYSTACK_WEBHOOK_SECRET` and the legacy raw-body HMAC signature with the test secret key.
+The Paystack adapter refuses to run outside test mode and requires a secret key with the `sk_test_`
+prefix. It supports customer lookup/creation, test-bank dedicated virtual account assignment,
+transaction verification, transfer-recipient creation, transfer initiation, and transfer lookup by
+reference.
 
-Incoming `charge.success` is independently verified through Paystack and must match the stored active dedicated account, NGN currency, amount, transaction reference, successful status, and test domain. A unique provider event and provider transaction key prevent duplicate salary credit. Salary receipt, execution, allocation rows, and ledger postings are committed together. KYC approval gates allocations; unapproved receipts are recorded as blocked and can be run later from the user's transaction history.
+`POST /webhooks/paystack` verifies signatures against the exact raw request bytes. The
+implementation supports a timestamped signature using `PAYSTACK_WEBHOOK_SECRET` and the legacy
+raw-body HMAC using the Paystack test key. The account-specific signing-secret configuration is
+awaiting confirmation from Paystack; do not assume the example placeholder is valid.
 
-Customer/DVA provisioning retries first retrieve the existing Paystack customer by email and then inspect its assigned DVA before attempting creation again. This handles the common timeout-after-provider-created case without creating a second customer/account. Transfer initiation is different: if the request outcome is uncertain, the transfer is marked for reconciliation and the initiation endpoint is not retried. Explicit provider 4xx rejections release the reservation and are recorded as failed. Reconciliation retrieves the provider transfer by reference and only settles/reverses/releases funds after a confirmed provider state.
+On `charge.success`, the API independently verifies the transaction and matches its status, test
+domain, amount, currency, reference, and receiving account before recording a salary receipt.
+Provider event and transaction IDs plus database constraints make duplicate delivery idempotent.
+Receipt, execution, allocation results, and balanced ledger entries are committed together. If the
+latest KYC result is not approved, salary is recorded but allocation is blocked.
 
-Internal Wallet allocations post directly to the double-entry ledger. Beneficiary allocations reserve funds and are sent to Paystack after the database transaction commits. They remain pending or require reconciliation until a provider status confirms success, failure, or reversal. Ambiguous initiation outcomes are not retried automatically. Manual Run Now locks the receipt and rejects an already processed execution.
+Wallet allocations post internally. Beneficiary allocations reserve funds in the ledger, commit, and
+then initiate transfer externally. Success is recorded only after provider confirmation. An explicit
+provider rejection releases the reservation; an uncertain outcome moves to reconciliation and is not
+retried automatically. Reconciliation checks the existing provider reference. Customer/DVA
+provisioning retries look up existing provider state first to avoid duplicate customer/account
+creation after a timeout.
 
-## Scope and limits
+## Verification limits
 
-This adapter is test-only. No Paystack credentials were supplied for this milestone, so no provider round trip has been verified. Do not claim a real sandbox integration is tested. Paystack's test-bank DVA and test transfers are sandbox capabilities; live DVA eligibility and real payout readiness require separate provider approval and a reviewed production adapter. The app does not fabricate provider confirmations.
+Provider calls in tests are mocks. No Paystack credentials or real sandbox round trip have been
+completed, including DVA assignment, salary verification, transfer initiation, or webhook delivery.
+Test-bank availability is provider-controlled. Live payout mode is deliberately rejected; production
+readiness is not established.
 
-The `PAYSTACK_WEBHOOK_SECRET` is the current webhook signing secret when Paystack provides one. Keep it and the test API key in secret storage. Never log raw webhook payloads, account numbers, or credentials. Stored webhook payloads are limited to redacted event metadata.
-
-See [Paystack DVA docs](https://paystack.com/docs/payments/dedicated-virtual-accounts/), [webhook docs](https://paystack.com/docs/payments/webhooks/), and [transfer docs](https://paystack.com/docs/transfers/single-transfers/).
+Never log webhook bodies, credentials, or full account numbers. Only sanitized event metadata is
+persisted. See [Paystack DVA](https://paystack.com/docs/payments/dedicated-virtual-accounts/),
+[webhooks](https://paystack.com/docs/payments/webhooks/), and
+[transfers](https://paystack.com/docs/transfers/single-transfers/) documentation.

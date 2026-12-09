@@ -1,15 +1,36 @@
 # Project overview
 
-PaySplit is a salary allocation product for a web app and, in the wider project brief, a mobile app. A user can configure savings Wallets, external Beneficiaries, and ordered split rules. The central trigger is a confirmed salary payment with funds available.
+PaySplit helps salaried users allocate a confirmed incoming salary between internal savings Wallets
+and external Beneficiaries. Users set ordered fixed-amount or percentage rules, view actual receipt
+and allocation records, and manage verification status. An expected salary date is informational; it
+never authorizes a posting or payment.
 
-Implemented parts include the authenticated web/API shell, Wallet/Beneficiary management, split-rule setup, deterministic split calculation, and a constrained ledger schema/posting service. Salary receipt/webhook execution, KYC, outbound transfer, history, notifications, statements, and the admin dashboard remain unimplemented.
+The current implementation is a Next.js browser app, a NestJS API, Supabase Auth, PostgreSQL with
+Prisma 7, a double-entry ledger, and test/sandbox-only Paystack and Dojah adapters. See
+[architecture](architecture.md) for how these parts communicate.
 
-## Source materials reviewed
+## Financial rules
 
-The original Project Scope, Full Stack Role Brief, and PRD from the supplied archive were reviewed. The requirements in this guide are summaries; they do not imply the features have been built.
+- Money is represented as integer minor units (kobo for NGN); calculations use `bigint`.
+- Percentage rules use the original confirmed salary amount and integer basis points.
+- Rules run by priority, creation time, and stable ID. A fixed rule either receives its full amount
+  or is skipped when funds remaining are insufficient.
+- Unallocated funds remain in the collection account.
+- Ledger postings contain balanced debit and credit entries in a single currency. Wallet balances
+  are derived from those entries.
+- A salary receipt has one execution. Provider event IDs, provider payment IDs, row locks, and
+  unique constraints prevent duplicate allocation.
+- Beneficiary funds are reserved before transfer initiation. An uncertain transfer is reconciled
+  before any retry. Only a provider-confirmed outcome settles or releases the reservation.
+- The server checks the latest KYC state before financial execution. Frontend state is not trusted
+  for payment or verification decisions.
 
-## Core money rules
+## Implemented and out of scope
 
-Amounts must use integer minor units (kobo for NGN). Percentage allocations use the original confirmed salary amount. Rules run by priority and then creation time. A fixed rule either receives its full amount or is skipped. Remaining funds stay in the collection account. A pending or uncertain transfer must be reconciled before retry. Duplicate payment events and manual/automatic runs must not allocate the same funds twice.
+Wallet, Beneficiary, split-rule, salary receipt, transfer, ledger, transaction-history,
+authentication, and KYC status workflows are represented in the API and web app. Provider adapters
+are restricted to test/sandbox mode. No credentialed Paystack or Dojah round trip has been verified.
 
-The pure split calculator and ledger posting validation are implemented and tested. They are not connected to confirmed salary ingestion or money movement, so they do not by themselves execute allocations.
+Email delivery, statements, scheduled reconciliation workers, administrator APIs, mobile clients,
+production money movement, and live provider support are not implemented. The project does not claim
+that a feature is available merely because its schema or planned documentation exists.

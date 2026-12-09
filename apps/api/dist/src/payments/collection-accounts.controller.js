@@ -17,14 +17,25 @@ import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { CollectionAccountsService } from './collection-accounts.service.js';
-const provisionSchema = z.object({ firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80), phone: z.string().trim().regex(/^\+?[0-9]{8,15}$/) });
+const provisionSchema = z.object({
+    firstName: z.string().trim().min(1).max(80),
+    lastName: z.string().trim().min(1).max(80),
+    phone: z
+        .string()
+        .trim()
+        .regex(/^\+?[0-9]{8,15}$/),
+});
 let CollectionAccountsController = class CollectionAccountsController {
     service;
     constructor(service) {
         this.service = service;
     }
-    get(user) { return this.service.get(user.id); }
-    provision(user, body) { return this.service.provision(user.id, body); }
+    get(user) {
+        return this.service.get(user.id);
+    }
+    provision(user, body) {
+        return this.service.provision(user.id, body);
+    }
 };
 __decorate([
     Get(),

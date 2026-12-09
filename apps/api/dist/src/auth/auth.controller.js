@@ -15,7 +15,9 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from './auth.guard.js';
 import { CurrentUser } from './current-user.decorator.js';
 let AuthController = class AuthController {
-    me(user) { return user; }
+    me(user) {
+        return user;
+    }
 };
 __decorate([
     Get('me'),

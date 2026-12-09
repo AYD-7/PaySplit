@@ -11,6 +11,8 @@
     "build:api": "pnpm --filter api build",
     "lint:web": "pnpm --filter web lint",
     "lint:api": "pnpm --filter api lint",
+    "format": "pnpm --dir apps/api exec prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"../web/src/**/*.ts\" \"../web/src/**/*.tsx\" \"README.md\" \"../web/README.md\" \"../../README.md\" \"../../docs/**/*.md\"",
+    "format:check": "pnpm --dir apps/api exec prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"../web/src/**/*.ts\" \"../web/src/**/*.tsx\" \"README.md\" \"../web/README.md\" \"../../README.md\" \"../../docs/**/*.md\"",
     "test:api": "pnpm --filter api test",
     "test:e2e:api": "pnpm --filter api test:e2e"
   },

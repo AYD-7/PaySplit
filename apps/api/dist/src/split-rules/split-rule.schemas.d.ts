@@ -22,3 +22,4 @@ export declare const createSplitRuleSchema: z.ZodDiscriminatedUnion<[z.ZodObject
     fixedMinor: z.ZodOptional<z.ZodNever>;
     priority: z.ZodNumber;
 }, z.core.$strip>], "method">;
+export type CreateSplitRuleInput = z.infer<typeof createSplitRuleSchema>;

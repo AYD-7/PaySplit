@@ -7,7 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, } from '@nestjs/common';
 import { SupabaseAuthService } from './supabase-auth.service.js';
 import { UsersService } from '../users/users.service.js';
 let AuthGuard = class AuthGuard {
@@ -24,14 +24,19 @@ let AuthGuard = class AuthGuard {
         if (!match)
             throw new UnauthorizedException('Bearer access token required');
         const identity = await this.auth.verifyAccessToken(match[1]);
-        const user = await this.users.provisionFromVerifiedIdentity({ id: identity.id, email: identity.email, metadata: identity.user_metadata });
+        const user = await this.users.provisionFromVerifiedIdentity({
+            id: identity.id,
+            email: identity.email,
+            metadata: identity.user_metadata,
+        });
         request.user = { ...user, authUserId: identity.id };
         return true;
     }
 };
 AuthGuard = __decorate([
     Injectable(),
-    __metadata("design:paramtypes", [SupabaseAuthService, UsersService])
+    __metadata("design:paramtypes", [SupabaseAuthService,
+        UsersService])
 ], AuthGuard);
 export { AuthGuard };
 //# sourceMappingURL=auth.guard.js.map

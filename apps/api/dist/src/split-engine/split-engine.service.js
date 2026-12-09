@@ -7,7 +7,9 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 import { Injectable } from '@nestjs/common';
 import { calculateSplit } from './split-calculator.js';
 let SplitEngineService = class SplitEngineService {
-    calculate(salaryMinor, rules) { return calculateSplit(salaryMinor, rules); }
+    calculate(salaryMinor, rules) {
+        return calculateSplit(salaryMinor, rules);
+    }
 };
 SplitEngineService = __decorate([
     Injectable()

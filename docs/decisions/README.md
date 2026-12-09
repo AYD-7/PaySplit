@@ -1,20 +1,22 @@
 # Decisions
 
-These notes record choices made while preparing this scaffold, not historical decisions by the original team.
+These notes describe the repository decisions made during implementation. They are not attributed
++to the original product team.
 
 ## ADR 001: Keep the existing pnpm monorepo
 
 **Date:** 2026-12-08
 
-**Problem:** The source repo already has web and API apps, dependencies, and a lockfile.
+**Problem:** The repository already contained web and API workspaces, dependencies, and a lockfile.
 
 **Options:** Recreate the workspace or preserve and extend it.
 
 **Decision:** Preserve the current workspace.
 
-**Reason:** It avoids discarding working setup and matches the project brief.
+**Reason:** It preserves working setup and gives both applications one dependency lockfile.
 
-**Consequences:** Existing app-level configuration and versions remain authoritative.
+**Consequences:** App-specific configuration remains in each workspace; shared commands live at the
+repository root.
 
 ## ADR 002: Keep financial core provider-independent
 
@@ -22,11 +24,13 @@ These notes record choices made while preparing this scaffold, not historical de
 
 **Problem:** Payment and verification providers differ by region and capability.
 
-**Decision:** Define internal provider ports before selecting concrete adapters.
+**Decision:** Keep allocation and ledger rules independent from provider-specific request code.
 
-**Reason:** The source scope requires vendor-independent split and ledger logic.
+**Reason:** Provider behavior and eligibility vary. Provider confirmation must not determine local
+money arithmetic or ledger invariants.
 
-**Consequences:** Provider capability and operational eligibility still require sandbox verification.
+**Consequences:** Paystack and Dojah adapters remain isolated and test-only until their accounts,
+credentials, and sandbox behavior are verified.
 
 ## ADR 003: Use integer minor units and double-entry records
 

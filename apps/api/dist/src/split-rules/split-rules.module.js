@@ -13,7 +13,11 @@ import { AuthGuard } from '../auth/auth.guard.js';
 let SplitRulesModule = class SplitRulesModule {
 };
 SplitRulesModule = __decorate([
-    Module({ imports: [AuthModule, UsersModule], controllers: [SplitRulesController], providers: [SplitRulesService, AuthGuard] })
+    Module({
+        imports: [AuthModule, UsersModule],
+        controllers: [SplitRulesController],
+        providers: [SplitRulesService, AuthGuard],
+    })
 ], SplitRulesModule);
 export { SplitRulesModule };
 //# sourceMappingURL=split-rules.module.js.map

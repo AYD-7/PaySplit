@@ -18,7 +18,17 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 let PaymentsModule = class PaymentsModule {
 };
 PaymentsModule = __decorate([
-    Module({ imports: [AuthModule, UsersModule, LedgerModule, NotificationsModule], controllers: [CollectionAccountsController, PaystackWebhookController], providers: [PaystackClient, CollectionAccountsService, PaystackWebhookService, SplitExecutionService], exports: [PaystackClient, SplitExecutionService] })
+    Module({
+        imports: [AuthModule, UsersModule, LedgerModule, NotificationsModule],
+        controllers: [CollectionAccountsController, PaystackWebhookController],
+        providers: [
+            PaystackClient,
+            CollectionAccountsService,
+            PaystackWebhookService,
+            SplitExecutionService,
+        ],
+        exports: [PaystackClient, SplitExecutionService],
+    })
 ], PaymentsModule);
 export { PaymentsModule };
 //# sourceMappingURL=payments.module.js.map

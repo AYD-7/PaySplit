@@ -1,4 +1,5 @@
 import { type AuthenticatedUser } from '../auth/auth.guard.js';
+import { type CreateBeneficiaryInput } from './beneficiary.schemas.js';
 import { BeneficiariesService } from './beneficiaries.service.js';
 export declare class BeneficiariesController {
     private readonly service;
@@ -15,7 +16,7 @@ export declare class BeneficiariesController {
         bankCode: string | null;
         narration: string | null;
     }[]>;
-    create(user: AuthenticatedUser, body: any): Promise<{
+    create(user: AuthenticatedUser, body: CreateBeneficiaryInput): Promise<{
         id: string;
         createdAt: Date;
         accountName: string | null;

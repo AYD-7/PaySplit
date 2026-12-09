@@ -1,9 +1,28 @@
 # Salary processing
 
-An authenticated user can request a Paystack test-mode dedicated account. Confirmed incoming salary is accepted only through `POST /webhooks/paystack` after raw-body signature and Paystack transaction verification. The verified amount, NGN currency, test domain, transaction reference, customer (when returned), and receiving account must match the active account on file.
+The flow begins only after a payment provider reports a salary receipt. `POST /webhooks/paystack`
+checks the configured test-mode signature against the exact raw request bytes, parses the event, and
+independently fetches the transaction from Paystack. The API requires a successful test-domain
+transaction in NGN and matches its amount, reference, and receiving account to the user's active
+collection account.
 
-Each accepted salary receipt has an idempotent SplitExecution. Its input ledger posting, split outcomes, and internal Wallet movements are recorded in the same database transaction. Split rules use the existing deterministic calculator and priority order. Unavailable destinations are recorded as skipped; unallocated funds remain in the collection account. If KYC is not approved, the salary is still recorded and the execution is marked blocked until the user uses Run Now after approval.
+After verification, one database transaction records the payment, salary receipt, split execution,
+salary ledger posting, and allocation outcomes. Provider event/payment IDs and execution constraints
+make duplicate webhook delivery idempotent. A latest KYC state other than `APPROVED` leaves the
+receipt recorded but the execution blocked.
 
-Beneficiary allocations reserve collection funds in the ledger, then initiate Paystack transfers outside the database transaction. Only a matching provider confirmation settles a transfer. Failures release the reservation; reversals create compensating ledger postings. Uncertain transfers require reference-based reconciliation and are never retried blindly. Re-running a confirmed receipt is protected by a row lock and the unique execution-per-receipt constraint.
+Rules use priority, creation time, and stable ID ordering. Percentages use the original salary
+amount with basis points and integer rounding. A fixed rule is allocated in full or skipped.
+Unallocated funds remain in the collection account. Wallet allocations debit the collection account
+and credit the Wallet ledger account.
 
-KYC status is currently a read-only backend status endpoint. No identity provider adapter or approval workflow is implemented, so users cannot become approved through this build alone. Paystack is test-only and no credentialed provider round trip has been verified.
+Beneficiary allocations reserve funds in the ledger during the split transaction. The API then
+initiates each provider transfer outside that transaction. A local initiation response does not mark
+success. Provider-confirmed success settles the reservation; failure releases it; reversal records
+compensating entries. An uncertain outcome requires transfer-reference reconciliation and is never
+blindly retried. The manual Run Now path locks the receipt and refuses an already processed
+execution.
+
+The complete adapter path is test-mode only. Tests use mocks and fixtures; no Paystack sandbox round
+trip has been completed. Paystack webhook signing-secret configuration awaits confirmation from
+Paystack.

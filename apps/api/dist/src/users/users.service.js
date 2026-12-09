@@ -15,10 +15,23 @@ let UsersService = class UsersService {
         this.prisma = prisma;
     }
     async provisionFromVerifiedIdentity(identity) {
-        const user = await this.prisma.user.upsert({ where: { authUserId: identity.id }, create: { authUserId: identity.id, email: identity.email }, update: { email: identity.email }, select: { id: true, email: true, role: true, createdAt: true } });
-        const firstName = typeof identity.metadata?.first_name === 'string' ? identity.metadata.first_name : null;
-        const lastName = typeof identity.metadata?.last_name === 'string' ? identity.metadata.last_name : null;
-        await this.prisma.userProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, firstName, lastName }, update: {} });
+        const user = await this.prisma.user.upsert({
+            where: { authUserId: identity.id },
+            create: { authUserId: identity.id, email: identity.email },
+            update: { email: identity.email },
+            select: { id: true, email: true, role: true, createdAt: true },
+        });
+        const firstName = typeof identity.metadata?.first_name === 'string'
+            ? identity.metadata.first_name
+            : null;
+        const lastName = typeof identity.metadata?.last_name === 'string'
+            ? identity.metadata.last_name
+            : null;
+        await this.prisma.userProfile.upsert({
+            where: { userId: user.id },
+            create: { userId: user.id, firstName, lastName },
+            update: {},
+        });
         return user;
     }
 };

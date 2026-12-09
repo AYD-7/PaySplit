@@ -26,9 +26,15 @@ let KycController = class KycController {
     constructor(service) {
         this.service = service;
     }
-    status(user) { return this.service.status(user.id); }
-    submit(user, body) { return this.service.submit(user.id, body.identityType); }
-    refresh(user, id) { return this.service.refresh(user.id, id); }
+    status(user) {
+        return this.service.status(user.id);
+    }
+    submit(user, body) {
+        return this.service.submit(user.id, body.identityType);
+    }
+    refresh(user, id) {
+        return this.service.refresh(user.id, id);
+    }
 };
 __decorate([
     Get('status'),

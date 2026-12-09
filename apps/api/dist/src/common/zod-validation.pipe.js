@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, } from '@nestjs/common';
 export class ZodValidationPipe {
     schema;
     constructor(schema) {
@@ -7,7 +7,13 @@ export class ZodValidationPipe {
     transform(value, _metadata) {
         const result = this.schema.safeParse(value);
         if (!result.success)
-            throw new BadRequestException({ message: 'Request validation failed', issues: result.error.issues.map(({ path, message }) => ({ path: path.join('.'), message })) });
+            throw new BadRequestException({
+                message: 'Request validation failed',
+                issues: result.error.issues.map(({ path, message }) => ({
+                    path: path.join('.'),
+                    message,
+                })),
+            });
         return result.data;
     }
 }

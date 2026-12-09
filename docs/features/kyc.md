@@ -1,13 +1,20 @@
 # KYC workflow
 
-PaySplit records KYC states as `NOT_STARTED`, `IN_PROGRESS`, `REVIEW`, `APPROVED`, `REJECTED`, or `FAILED`. The signed-in user can grant consent and start an attempt through `POST /kyc/submissions`; the API stores an opaque reference and consent timestamp, not identity numbers. The browser receives only public Dojah widget configuration. Identity data is collected directly by the provider.
+The API exposes authenticated KYC status, consented submission, and provider-result refresh routes.
+A submission stores an opaque reference and consent timestamp; identity numbers and raw provider
+payloads are not stored. Financial allocation checks the latest KYC attempt on the server and is
+blocked unless it is `APPROVED`.
 
-Only a verified Dojah webhook or a server-to-server refresh result can change a submission outcome. `Completed` alone means that the provider flow ended; approval additionally requires a positive overall result and every configured `DOJAH_REQUIRED_STEPS` result. Incomplete evidence remains in review. Failed and rejected attempts remain visible. Provider errors do not become approvals.
+The Dojah adapter accepts signed webhooks and server-to-server verification results. A completed
+widget flow alone does not establish approval: the overall result must pass and every configured
+`DOJAH_REQUIRED_STEPS` result must be present and successful. Incomplete evidence remains under
+review. Terminal approved/rejected/failed results cannot be overwritten by later duplicate events.
 
-Financial allocation is blocked server-side unless the latest KYC attempt is approved. Existing salary receipts remain recorded and can be run after approval. The dashboard links to the consent and verification flow and displays required setup/status messages.
+Dojah account registration is currently unavailable. No credentials or sandbox round trip have been
+tested. Until valid test configuration is supplied, widget settings are unavailable and users cannot
+submit a Dojah check. Do not fabricate a successful result or treat the mock-backed adapter tests as
+provider verification.
 
-## Setup and limitations
-
-Set Dojah sandbox app ID, public key, widget ID, secret, webhook signing secret, and the list of result steps that the configured flow must pass. Do not put secrets in client config or identity data in widget metadata, logs, or references. Use the exact raw request bytes when validating `x-dojah-signature`. Dojah integration is sandbox-only in this implementation. No credentials or real verification round trip were available during Milestone 4.
-
-The schema change is additive: nullable `consentedAt` and `failureCode` fields on KYC verification records. Review and apply its migration through the normal database deployment process; do not assume it is applied.
+The pending migration `20261209110000_kyc_provider_workflow` adds nullable `consentedAt` and
+`failureCode` columns. It has not been applied to every configured database; inspect each target's
+migration history before deploying it.

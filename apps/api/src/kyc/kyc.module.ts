@@ -8,5 +8,15 @@ import { DojahKycProvider } from './dojah-kyc.provider.js';
 import { KYC_PROVIDER } from './kyc-provider.js';
 import { KycService } from './kyc.service.js';
 
-@Module({ imports: [AuthModule, UsersModule], controllers: [KycController, DojahWebhookController], providers: [KycService, DojahKycProvider, AuthGuard, { provide: KYC_PROVIDER, useExisting: DojahKycProvider }], exports: [KycService] })
+@Module({
+  imports: [AuthModule, UsersModule],
+  controllers: [KycController, DojahWebhookController],
+  providers: [
+    KycService,
+    DojahKycProvider,
+    AuthGuard,
+    { provide: KYC_PROVIDER, useExisting: DojahKycProvider },
+  ],
+  exports: [KycService],
+})
 export class KycModule {}

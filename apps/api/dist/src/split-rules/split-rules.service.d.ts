@@ -1,7 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { z } from 'zod';
-import { createSplitRuleSchema } from './split-rule.schemas.js';
-type Input = z.infer<typeof createSplitRuleSchema>;
+import type { CreateSplitRuleInput } from './split-rule.schemas.js';
 export declare class SplitRulesService {
     private readonly prisma;
     constructor(prisma: PrismaService);
@@ -27,7 +25,7 @@ export declare class SplitRulesService {
         walletId: string | null;
         beneficiaryId: string | null;
     }[]>;
-    create(userId: string, input: Input): Promise<{
+    create(userId: string, input: CreateSplitRuleInput): Promise<{
         fixedMinor: string | null;
         wallet: {
             id: string;
@@ -77,4 +75,3 @@ export declare class SplitRulesService {
         isActive: boolean;
     }>;
 }
-export {};

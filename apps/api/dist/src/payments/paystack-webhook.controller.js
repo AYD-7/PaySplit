@@ -10,7 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Controller, HttpCode, Post, Req, UnauthorizedException } from '@nestjs/common';
+import { Controller, HttpCode, Post, Req, UnauthorizedException, } from '@nestjs/common';
 import { ApiExcludeEndpoint } from '@nestjs/swagger';
 import { PaystackWebhookService } from './paystack-webhook.service.js';
 let PaystackWebhookController = class PaystackWebhookController {
@@ -21,7 +21,10 @@ let PaystackWebhookController = class PaystackWebhookController {
     handle(request) {
         if (!request.rawBody)
             throw new UnauthorizedException('Raw request body is required for Paystack signature verification');
-        return this.service.handle(request.rawBody, { modern: request.headers['paystack-signature'], legacy: request.headers['x-paystack-signature'] });
+        return this.service.handle(request.rawBody, {
+            modern: request.headers['paystack-signature'],
+            legacy: request.headers['x-paystack-signature'],
+        });
     }
 };
 __decorate([

@@ -12,7 +12,12 @@ import { SupabaseAuthService } from './supabase-auth.service.js';
 let AuthModule = class AuthModule {
 };
 AuthModule = __decorate([
-    Module({ imports: [UsersModule], controllers: [AuthController], providers: [SupabaseAuthService, AuthGuard], exports: [SupabaseAuthService, AuthGuard] })
+    Module({
+        imports: [UsersModule],
+        controllers: [AuthController],
+        providers: [SupabaseAuthService, AuthGuard],
+        exports: [SupabaseAuthService, AuthGuard],
+    })
 ], AuthModule);
 export { AuthModule };
 //# sourceMappingURL=auth.module.js.map

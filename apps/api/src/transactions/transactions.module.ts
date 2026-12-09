@@ -5,5 +5,9 @@ import { PaymentsModule } from '../payments/payments.module.js';
 import { TransactionsController } from './transactions.controller.js';
 import { TransactionsService } from './transactions.service.js';
 
-@Module({imports:[AuthModule,UsersModule,PaymentsModule],controllers:[TransactionsController],providers:[TransactionsService]})
+@Module({
+  imports: [AuthModule, UsersModule, PaymentsModule],
+  controllers: [TransactionsController],
+  providers: [TransactionsService],
+})
 export class TransactionsModule {}

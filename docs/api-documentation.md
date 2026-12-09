@@ -1,18 +1,55 @@
 # API documentation
 
-The NestJS API listens on port 4000 by default. Swagger/OpenAPI is available at `/docs`; protected routes require a Supabase bearer token. `/health` and provider webhooks are public, with each webhook protected by raw-body signature verification.
+The NestJS API listens on `PORT` (4000 by default). Swagger is available at `/docs`; `/health`
+returns a basic process response. Protected routes require a Supabase access token in
+`Authorization: Bearer <token>`. The API validates that token with Supabase and scopes records to
+the corresponding internal user.
 
-## Implemented routes
+## Routes
 
-- `GET /health`, `GET /auth/me`
-- Wallets: `GET /wallets`, `POST /wallets`, `GET /wallets/:id`, `PATCH /wallets/:id`, `DELETE /wallets/:id`
-- Beneficiaries: `GET /beneficiaries`, `POST /beneficiaries`, `DELETE /beneficiaries/:id`
-- Split rules: `GET /split-rules`, `POST /split-rules`, `PATCH /split-rules/:id/pause`
-- Collection account: `GET /collection-account`, `POST /collection-account`
-- KYC and notifications: `GET /kyc/status`, `POST /kyc/submissions` (requires `{ consent: true, identityType }`), `POST /kyc/submissions/:id/refresh`, `GET /notifications`
-- Transactions: `GET /transactions`, `GET /transactions/:id`, `POST /transactions/:receiptId/run-now`, `POST /transactions/:transferId/reconcile`
-- Provider webhooks: `POST /webhooks/paystack`, `POST /webhooks/dojah`
+| Area                | Routes                                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Health and identity | `GET /health`, `GET /auth/me`                                                                                                     |
+| Wallets             | `GET /wallets`, `POST /wallets`, `GET /wallets/:id`, `PATCH /wallets/:id`, `DELETE /wallets/:id` (archive)                        |
+| Beneficiaries       | `GET /beneficiaries`, `POST /beneficiaries`, `DELETE /beneficiaries/:id` (archive)                                                |
+| Split rules         | `GET /split-rules`, `POST /split-rules`, `PATCH /split-rules/:id/pause`                                                           |
+| Collection account  | `GET /collection-account`, `POST /collection-account`                                                                             |
+| KYC                 | `GET /kyc/status`, `POST /kyc/submissions`, `POST /kyc/submissions/:id/refresh`                                                   |
+| Notifications       | `GET /notifications`                                                                                                              |
+| Transactions        | `GET /transactions`, `GET /transactions/:id`, `POST /transactions/:receiptId/run-now`, `POST /transactions/:transferId/reconcile` |
+| Provider webhooks   | `POST /webhooks/paystack`, `POST /webhooks/dojah`                                                                                 |
 
-Money values are integer minor-unit strings in API responses. Protected records are scoped to the authenticated internal user. Beneficiary and collection account numbers are encrypted at rest; only the collection account owner can receive the full account number from its endpoint. Webhook processing requires the exact raw request body and test-mode Paystack secrets. External provider calls do not run inside database transactions.
+`GET /transactions` accepts `page`, `limit` (1–100), `type`, `status`, and `search` filters.
+Supported types are `SALARY_RECEIPT`, `WALLET_ALLOCATION`, and `BENEFICIARY_TRANSFER`. Money is
+serialized as integer minor-unit strings. A transaction response includes fields such as:
 
-The Paystack and Dojah adapters are sandbox/test-mode only. No provider credentials were supplied, so no provider round trip has been verified. KYC approval is accepted only from signed Dojah webhooks or server-to-server verification and gates financial execution server-side. Configure the sandbox credentials and required passing steps before enabling the user submission flow.
+```json
+{
+  "type": "WALLET_ALLOCATION",
+  "status": "COMPLETED",
+  "amountMinor": "300000",
+  "currency": "NGN"
+}
+```
+
+To submit KYC, send the required consent and an allowed identity type. Identity data itself is
+collected by the provider widget and is not sent in this request:
+
+```http
+POST /kyc/submissions
+Authorization: Bearer <supabase-access-token>
+Content-Type: application/json
+
+{"consent":true,"identityType":"NIN"}
+```
+
+## Webhook and data boundaries
+
+Provider webhook routes are public because the providers cannot present a user token. They verify
+signatures over the raw request body before accepting event data. Paystack salary events are also
+checked through the provider transaction API. Only redacted webhook metadata is persisted.
+
+Beneficiary account numbers are encrypted at rest; collection-account details are returned only to
+their owner. Provider calls are kept outside database transactions. Paystack and Dojah are
+test/sandbox-only, and no provider round trip has been verified. See
+[payment integration](integrations/payments.md) and [KYC integration](integrations/kyc-provider.md).

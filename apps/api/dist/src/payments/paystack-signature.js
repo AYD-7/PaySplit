@@ -1,6 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-function equalHex(expected, candidate) { if (!/^[0-9a-f]{128}$/i.test(candidate))
-    return false; const actual = Buffer.from(candidate, 'hex'); return actual.length === expected.length && timingSafeEqual(expected, actual); }
+function equalHex(expected, candidate) {
+    if (!/^[0-9a-f]{128}$/i.test(candidate))
+        return false;
+    const actual = Buffer.from(candidate, 'hex');
+    return actual.length === expected.length && timingSafeEqual(expected, actual);
+}
 export function verifyPaystackSignature(rawBody, headers, secrets, nowSeconds = Math.floor(Date.now() / 1000)) {
     if (!Buffer.isBuffer(rawBody))
         return false;
@@ -21,16 +25,26 @@ export function verifyPaystackSignature(rawBody, headers, secrets, nowSeconds = 
             else if (key === 'v1') {
                 const colon = value.indexOf(':');
                 if (colon > 0)
-                    candidates.push({ kid: value.slice(0, colon), signature: value.slice(colon + 1) });
+                    candidates.push({
+                        kid: value.slice(0, colon),
+                        signature: value.slice(colon + 1),
+                    });
             }
         }
-        if (timestamp === undefined || Math.abs(nowSeconds - timestamp) > 300 || !candidates.length)
+        if (timestamp === undefined ||
+            Math.abs(nowSeconds - timestamp) > 300 ||
+            !candidates.length)
             return false;
-        const expected = createHmac('sha512', secrets.webhookSecret).update(`${timestamp}.`).update(rawBody).digest();
-        return candidates.some(item => item.kid.startsWith('whk_') && equalHex(expected, item.signature));
+        const expected = createHmac('sha512', secrets.webhookSecret)
+            .update(`${timestamp}.`)
+            .update(rawBody)
+            .digest();
+        return candidates.some((item) => item.kid.startsWith('whk_') && equalHex(expected, item.signature));
     }
     if (headers.legacy && secrets.secretKey) {
-        const expected = createHmac('sha512', secrets.secretKey).update(rawBody).digest();
+        const expected = createHmac('sha512', secrets.secretKey)
+            .update(rawBody)
+            .digest();
         return equalHex(expected, headers.legacy.trim());
     }
     return false;

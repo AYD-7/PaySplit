@@ -17,49 +17,119 @@ let WalletsService = class WalletsService {
         this.prisma = prisma;
     }
     async create(userId, input) {
-        const wallet = await this.prisma.wallet.create({ data: { user: { connect: { id: userId } }, name: input.name, category: input.category, description: input.description, targetMinor: input.targetMinor ? BigInt(input.targetMinor) : null, currency: input.currency, ledgerAccount: { create: { user: { connect: { id: userId } }, name: 'Wallet ' + input.name, type: LedgerAccountType.WALLET, currency: input.currency } } }, include: { ledgerAccount: true } });
+        const wallet = await this.prisma.wallet.create({
+            data: {
+                user: { connect: { id: userId } },
+                name: input.name,
+                category: input.category,
+                description: input.description,
+                targetMinor: input.targetMinor ? BigInt(input.targetMinor) : null,
+                currency: input.currency,
+                ledgerAccount: {
+                    create: {
+                        user: { connect: { id: userId } },
+                        name: 'Wallet ' + input.name,
+                        type: LedgerAccountType.WALLET,
+                        currency: input.currency,
+                    },
+                },
+            },
+            include: { ledgerAccount: true },
+        });
         return this.present(wallet, 0n);
     }
     async list(userId) {
-        const wallets = await this.prisma.wallet.findMany({ where: { userId, isArchived: false }, include: { ledgerAccount: true }, orderBy: { createdAt: 'desc' } });
-        const ids = wallets.map(x => x.ledgerAccountId).filter((x) => !!x);
-        const grouped = ids.length ? await this.prisma.ledgerEntry.groupBy({ by: ['ledgerAccountId', 'direction'], where: { ledgerAccountId: { in: ids } }, _sum: { amountMinor: true } }) : [];
+        const wallets = await this.prisma.wallet.findMany({
+            where: { userId, isArchived: false },
+            include: { ledgerAccount: true },
+            orderBy: { createdAt: 'desc' },
+        });
+        const ids = wallets
+            .map((x) => x.ledgerAccountId)
+            .filter((x) => !!x);
+        const grouped = ids.length
+            ? await this.prisma.ledgerEntry.groupBy({
+                by: ['ledgerAccountId', 'direction'],
+                where: { ledgerAccountId: { in: ids } },
+                _sum: { amountMinor: true },
+            })
+            : [];
         const balances = new Map();
         for (const row of grouped) {
             const amount = row._sum.amountMinor ?? 0n;
-            balances.set(row.ledgerAccountId, (balances.get(row.ledgerAccountId) ?? 0n) + (row.direction === 'CREDIT' ? amount : -amount));
+            balances.set(row.ledgerAccountId, (balances.get(row.ledgerAccountId) ?? 0n) +
+                (row.direction === 'CREDIT' ? amount : -amount));
         }
-        return wallets.map(wallet => this.present(wallet, balances.get(wallet.ledgerAccountId ?? '') ?? 0n));
+        return wallets.map((wallet) => this.present(wallet, balances.get(wallet.ledgerAccountId ?? '') ?? 0n));
     }
     async get(userId, id) {
-        const wallet = await this.prisma.wallet.findFirst({ where: { id, userId, isArchived: false }, include: { ledgerAccount: true } });
+        const wallet = await this.prisma.wallet.findFirst({
+            where: { id, userId, isArchived: false },
+            include: { ledgerAccount: true },
+        });
         if (!wallet)
             throw new NotFoundException('Wallet not found');
-        const grouped = wallet.ledgerAccountId ? await this.prisma.ledgerEntry.groupBy({ by: ['direction'], where: { ledgerAccountId: wallet.ledgerAccountId }, _sum: { amountMinor: true } }) : [];
-        const balance = grouped.reduce((sum, row) => sum + (row.direction === 'CREDIT' ? row._sum.amountMinor ?? 0n : -(row._sum.amountMinor ?? 0n)), 0n);
+        const grouped = wallet.ledgerAccountId
+            ? await this.prisma.ledgerEntry.groupBy({
+                by: ['direction'],
+                where: { ledgerAccountId: wallet.ledgerAccountId },
+                _sum: { amountMinor: true },
+            })
+            : [];
+        const balance = grouped.reduce((sum, row) => sum +
+            (row.direction === 'CREDIT'
+                ? (row._sum.amountMinor ?? 0n)
+                : -(row._sum.amountMinor ?? 0n)), 0n);
         return this.present(wallet, balance);
     }
     async update(userId, id, input) {
-        const existing = await this.prisma.wallet.findFirst({ where: { id, userId, isArchived: false } });
+        const existing = await this.prisma.wallet.findFirst({
+            where: { id, userId, isArchived: false },
+        });
         if (!existing)
             throw new NotFoundException('Wallet not found');
         try {
-            await this.prisma.wallet.update({ where: { id }, data: { ...input, targetMinor: input.targetMinor === undefined ? undefined : input.targetMinor === null ? null : BigInt(input.targetMinor) } });
+            await this.prisma.wallet.update({
+                where: { id },
+                data: {
+                    ...input,
+                    targetMinor: input.targetMinor === undefined
+                        ? undefined
+                        : input.targetMinor === null
+                            ? null
+                            : BigInt(input.targetMinor),
+                },
+            });
         }
         catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025')
+            if (error instanceof Prisma.PrismaClientKnownRequestError &&
+                error.code === 'P2025')
                 throw new NotFoundException('Wallet not found');
             throw error;
         }
         return this.get(userId, id);
     }
     async archive(userId, id) {
-        const result = await this.prisma.wallet.updateMany({ where: { id, userId, isArchived: false }, data: { isArchived: true } });
+        const result = await this.prisma.wallet.updateMany({
+            where: { id, userId, isArchived: false },
+            data: { isArchived: true },
+        });
         if (!result.count)
             throw new NotFoundException('Wallet not found');
         return { id, archived: true };
     }
-    present(wallet, balanceMinor) { return { id: wallet.id, name: wallet.name, category: wallet.category, description: wallet.description, targetMinor: wallet.targetMinor?.toString() ?? null, balanceMinor: balanceMinor.toString(), currency: wallet.currency, createdAt: wallet.createdAt }; }
+    present(wallet, balanceMinor) {
+        return {
+            id: wallet.id,
+            name: wallet.name,
+            category: wallet.category,
+            description: wallet.description,
+            targetMinor: wallet.targetMinor?.toString() ?? null,
+            balanceMinor: balanceMinor.toString(),
+            currency: wallet.currency,
+            createdAt: wallet.createdAt,
+        };
+    }
 };
 WalletsService = __decorate([
     Injectable(),

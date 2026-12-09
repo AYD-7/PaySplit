@@ -10,27 +10,39 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import { createWalletSchema, updateWalletSchema } from './wallet.schemas.js';
+import { createWalletSchema, updateWalletSchema, } from './wallet.schemas.js';
 import { WalletsService } from './wallets.service.js';
 let WalletsController = class WalletsController {
     wallets;
     constructor(wallets) {
         this.wallets = wallets;
     }
-    list(user) { return this.wallets.list(user.id); }
-    create(user, body) { return this.wallets.create(user.id, body); }
-    get(user, id) { return this.wallets.get(user.id, id); }
-    update(user, id, body) { return this.wallets.update(user.id, id, body); }
-    archive(user, id) { return this.wallets.archive(user.id, id); }
+    list(user) {
+        return this.wallets.list(user.id);
+    }
+    create(user, body) {
+        return this.wallets.create(user.id, body);
+    }
+    get(user, id) {
+        return this.wallets.get(user.id, id);
+    }
+    update(user, id, body) {
+        return this.wallets.update(user.id, id, body);
+    }
+    archive(user, id) {
+        return this.wallets.archive(user.id, id);
+    }
 };
 __decorate([
     Get(),
-    ApiOperation({ summary: 'List the signed-in user’s Wallets with ledger-derived balances' }),
+    ApiOperation({
+        summary: 'List the signed-in user’s Wallets with ledger-derived balances',
+    }),
     __param(0, CurrentUser()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object]),

@@ -1,4 +1,5 @@
 import { type AuthenticatedUser } from '../auth/auth.guard.js';
+import { type CreateWalletInput, type UpdateWalletInput } from './wallet.schemas.js';
 import { WalletsService } from './wallets.service.js';
 export declare class WalletsController {
     private readonly wallets;
@@ -13,7 +14,7 @@ export declare class WalletsController {
         currency: string;
         createdAt: Date;
     }[]>;
-    create(user: AuthenticatedUser, body: any): Promise<{
+    create(user: AuthenticatedUser, body: CreateWalletInput): Promise<{
         id: string;
         name: string;
         category: string;
@@ -33,7 +34,7 @@ export declare class WalletsController {
         currency: string;
         createdAt: Date;
     }>;
-    update(user: AuthenticatedUser, id: string, body: any): Promise<{
+    update(user: AuthenticatedUser, id: string, body: UpdateWalletInput): Promise<{
         id: string;
         name: string;
         category: string;

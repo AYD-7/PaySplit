@@ -1,11 +1,32 @@
-# KYC provider
+# KYC provider integration
 
-## Current status
+## Current adapter
 
-The API exposes authenticated status, consented submission, and server-side refresh endpoints, plus a public signed webhook endpoint. The provider-neutral `KycProvider` port currently has a Dojah sandbox adapter. The browser receives only public widget identifiers. Opaque per-attempt references are stored; raw identity data and provider webhook payloads are not persisted. Status transitions are based on signed webhook or server-to-server verification, and disbursement remains server-gated on the latest approved attempt. A completed widget flow is not itself proof of approval.
+The API defines a provider-neutral `KycProvider` interface and a Dojah adapter restricted to sandbox
+mode. The signed-in user submits consent and an identity type; the API creates an opaque per-attempt
+reference and returns public widget configuration. The browser does not send identity numbers to
+PaySplit.
 
-## Dojah assessment
+The API accepts `POST /webhooks/dojah` with a signature over the exact raw request bytes, and it can
+query the provider server-to-server when the user requests a refresh. A completed widget flow is not
+equivalent to a passed check. The adapter requires a positive overall result plus present,
+successful values for every `DOJAH_REQUIRED_STEPS` entry. Missing/incomplete checks remain in
+review. Only the backend's verified outcome updates KYC state, and the latest attempt gates
+financial execution.
 
-Dojah's official [EasyOnboard](https://docs.dojah.io/api-reference/widget-sdks/web-javascript.md) widget integration uses public app/key/widget identifiers and opaque references; server verification uses the secret and app ID. Webhook signatures are HMAC SHA-256 over the raw JSON bytes using the subscription signing secret ([signature docs](https://docs.dojah.io/api-reference/core-concepts/webhooks-signatures.md)). The adapter is sandbox-only and no credentials or sandbox round trip were available for this milestone.
+## Access and verification limits
 
-Configure `DOJAH_REQUIRED_STEPS` to match actual successful result keys for the chosen flow. An absent configured step prevents approval. Before production, confirm the exact identity checks, liveness options, consent/data-retention terms, sandbox access, and operating approvals with Dojah. Production mode is deliberately unavailable.
+Dojah account registration is currently unavailable. No application credentials or provider round
+trip exist, so the integration is not operationally verified. Fixture tests validate signature
+handling and status mapping, not Dojah connectivity. Do not create fake credentials or claim sandbox
+verification.
+
+Before enabling submissions, obtain account access, confirm the actual result fields and required
+checks for the published widget, configure the webhook endpoint and signing secret, and test
+pending, rejection, failure, and approval outcomes in the provider sandbox. Review consent,
+retention, liveness, and applicable operating requirements before production.
+
+See [environment settings](../environment-variables.md) for the test variables and
+[Dojah's widget](https://docs.dojah.io/api-reference/widget-sdks/web-javascript.md) and
+[webhook signature](https://docs.dojah.io/api-reference/core-concepts/webhooks-signatures.md)
+documentation.

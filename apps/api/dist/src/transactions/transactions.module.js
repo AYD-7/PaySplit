@@ -13,7 +13,11 @@ import { TransactionsService } from './transactions.service.js';
 let TransactionsModule = class TransactionsModule {
 };
 TransactionsModule = __decorate([
-    Module({ imports: [AuthModule, UsersModule, PaymentsModule], controllers: [TransactionsController], providers: [TransactionsService] })
+    Module({
+        imports: [AuthModule, UsersModule, PaymentsModule],
+        controllers: [TransactionsController],
+        providers: [TransactionsService],
+    })
 ], TransactionsModule);
 export { TransactionsModule };
 //# sourceMappingURL=transactions.module.js.map

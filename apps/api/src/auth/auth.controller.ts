@@ -10,6 +10,8 @@ export class AuthController {
   @Get('me')
   @UseGuards(AuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({summary:'Get the signed-in application user'})
-  me(@CurrentUser() user:AuthenticatedUser) { return user; }
+  @ApiOperation({ summary: 'Get the signed-in application user' })
+  me(@CurrentUser() user: AuthenticatedUser) {
+    return user;
+  }
 }

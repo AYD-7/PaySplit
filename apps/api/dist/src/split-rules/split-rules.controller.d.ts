@@ -1,4 +1,5 @@
 import { type AuthenticatedUser } from '../auth/auth.guard.js';
+import { type CreateSplitRuleInput } from './split-rule.schemas.js';
 import { SplitRulesService } from './split-rules.service.js';
 export declare class SplitRulesController {
     private readonly rules;
@@ -25,7 +26,7 @@ export declare class SplitRulesController {
         walletId: string | null;
         beneficiaryId: string | null;
     }[]>;
-    create(user: AuthenticatedUser, body: any): Promise<{
+    create(user: AuthenticatedUser, body: CreateSplitRuleInput): Promise<{
         fixedMinor: string | null;
         wallet: {
             id: string;
