@@ -1,0 +1,35 @@
+export type TransactionAllocation = {
+  id: string;
+  destinationType: string;
+  destinationName: string;
+  status: string;
+  requestedMinor: string;
+  allocatedMinor: string;
+  reason: string | null;
+  transferStatus: string | null;
+  transferReference: string | null;
+};
+export type TransactionDetails = {
+  executionStatus?: string;
+  requiresReconciliation?: boolean;
+  beneficiaryName?: string;
+  destinationName?: string;
+  salaryReference?: string;
+  allocations?: TransactionAllocation[];
+};
+export type Transaction = {
+  id: string;
+  type: string;
+  status: string;
+  reference: string;
+  amountMinor: string;
+  currency: string;
+  createdAt: string;
+  details: TransactionDetails;
+};
+export type TransactionPageData = {
+  items: Transaction[];
+  page: number;
+  limit: number;
+  hasMore: boolean;
+};
