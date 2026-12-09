@@ -21,6 +21,8 @@ type LoginModalProps = {
   backgroundRef: RefObject<HTMLElement | null>;
   triggerRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
+  onSwitchToRegistration: () => void;
+  onAfterExit: () => void;
 };
 
 type BackgroundState = {
@@ -29,7 +31,14 @@ type BackgroundState = {
   previousOverflow: string;
 };
 
-export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: LoginModalProps) {
+export function LoginModal({
+  isOpen,
+  backgroundRef,
+  triggerRef,
+  onClose,
+  onSwitchToRegistration,
+  onAfterExit,
+}: LoginModalProps) {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const dialogRef = useRef<HTMLElement>(null);
@@ -37,6 +46,7 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
   const backgroundStateRef = useRef<BackgroundState | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
@@ -112,6 +122,40 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
 
   useEffect(() => () => restorePage(), [restorePage]);
 
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const callbackError = params.get('error');
+    const passwordUpdated = params.has('password_updated');
+    if (!callbackError && !passwordUpdated) return;
+
+    if (callbackError) {
+      form.setError('root.server', {
+        message:
+          callbackError === 'auth_not_configured'
+            ? 'Authentication is not configured yet. Please try again later.'
+            : 'Authentication could not be completed. Please try again.',
+      });
+    }
+    const noticeFrame = passwordUpdated
+      ? window.requestAnimationFrame(() =>
+          setNotice('Password updated. Sign in with your new password.'),
+        )
+      : null;
+
+    params.delete('error');
+    params.delete('password_updated');
+    const search = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`,
+    );
+    return () => {
+      if (noticeFrame !== null) window.cancelAnimationFrame(noticeFrame);
+    };
+  }, [form, isOpen]);
+
   const submit = form.handleSubmit(async (values) => {
     try {
       setRememberSession(rememberMe);
@@ -138,7 +182,12 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
     : { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
-    <AnimatePresence onExitComplete={restorePage}>
+    <AnimatePresence
+      onExitComplete={() => {
+        restorePage();
+        onAfterExit();
+      }}
+    >
       {isOpen && (
         <motion.div
           animate={{ opacity: 1 }}
@@ -301,22 +350,21 @@ export function LoginModal({ isOpen, backgroundRef, triggerRef, onClose }: Login
               </Button>
             </form>
 
+            {notice && (
+              <p className="mt-3 text-center text-[13px] text-[#16834a]" role="status">
+                {notice}
+              </p>
+            )}
             <p className="mt-4 text-center text-[13px] text-[#778391]">
               Don&apos;t have an account?{' '}
-              <Link
+              <button
                 className="rounded-sm text-[#168fd4] hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-landing-blue"
-                href="/register"
-                onClick={(event) => {
-                  if (form.formState.isSubmitting) {
-                    event.preventDefault();
-                    return;
-                  }
-                  onClose();
-                }}
-                tabIndex={form.formState.isSubmitting ? -1 : 0}
+                disabled={form.formState.isSubmitting}
+                onClick={onSwitchToRegistration}
+                type="button"
               >
                 Create One
-              </Link>
+              </button>
             </p>
           </motion.section>
         </motion.div>

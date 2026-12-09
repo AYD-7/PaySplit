@@ -23,7 +23,7 @@ export class UsersService {
       where: { userId: user.id },
       create: { userId: user.id, firstName, lastName },
       update: {},
-      select: { firstName: true },
+      select: { firstName: true, lastName: true, phone: true },
     });
     return { ...user, firstName: profile.firstName };
   }

@@ -8,6 +8,8 @@ Updated 9 December 2026.
   status, dashboard, and financial transaction history/details.
 - Screenshot-driven dashboard with ledger-backed Wallet balances, confirmed salary receipt trends,
   collection-account setup, notifications, split-rule status, and recent transaction details.
+- Four-step salary setup checklist reusing the existing account-provisioning and split-configuration
+  APIs, with provider-confirmed account status and no fabricated salary or account data.
 - Authenticated `GET /dashboard/summary` endpoint that aggregates confirmed salary receipts by
   currency and month using integer minor units. No schema migration was needed.
 - Screenshot-based registration and email-code verification, resend cooldown, Supabase confirmation
@@ -31,6 +33,8 @@ Updated 9 December 2026.
   uncertain outcomes. External provider calls run outside database transactions.
 - KYC submission/status handling and server-side financial restrictions, with a sandbox-only Dojah
   adapter. Provider results are not fabricated.
+- Per-user serialization prevents concurrent collection-account provisioning; a pending Paystack
+  assignment is reconciled by reading provider state without issuing a duplicate create request.
 
 ## Verification
 
@@ -53,6 +57,11 @@ starter (1 test). The dashboard summary service test covers integer-minor-unit a
 zero-filled months. No database migration was added. Desktop/mobile browser screenshot review could
 not be completed because Windows browser automation could not establish the current Chrome URL;
 visual comparison remains outstanding.
+
+Salary setup checklist verification passed: API build/lint and web type check/lint/production build;
+API tests passed (33 tests across 11 files), including the pending-account duplicate-request case;
+API e2e starter passed (1 test). No salary expectation fields or migration were added because the
+current schema and provider flow do not define salary amount, frequency, or payday configuration.
 
 KYC screen update verification passed: web and API lint, web and API production builds, and API
 tests (30 tests across 9 files). The new profile endpoint uses existing `UserProfile` fields; no

@@ -56,7 +56,11 @@ export function useDashboardData(search = '') {
         method: 'POST',
         body: JSON.stringify(identity),
       }),
-    onSuccess: () => cache.invalidateQueries({ queryKey: ['collection-account'] }),
+    onSuccess: async () =>
+      Promise.all([
+        cache.invalidateQueries({ queryKey: ['collection-account'] }),
+        cache.invalidateQueries({ queryKey: ['me'] }),
+      ]),
   });
   const run = useMutation({
     mutationFn: (receiptId: string) =>

@@ -62,7 +62,7 @@ export default function RecoverPage() {
       if (error) throw error;
       await getSupabaseBrowserClient().auth.signOut();
       setUpdated(true);
-      router.replace('/sign-in?password_updated=1');
+      router.replace('/?auth=login&password_updated=1');
     } catch (e) {
       passwordForm.setError('root.server', {
         message: e instanceof Error ? e.message : 'Password could not be updated.',
@@ -161,7 +161,7 @@ export default function RecoverPage() {
           </>
         )}
         <p className="mt-[22px] flex flex-col gap-[13px] text-[.92rem] text-muted [&_a]:font-semibold [&_a]:text-accent">
-          <Link href="/sign-in">Return to sign in</Link>
+          <Link href="/?auth=login">Return to sign in</Link>
         </p>
       </Card>
     </main>

@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, X } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
@@ -20,6 +19,8 @@ type RegistrationModalProps = {
   backgroundRef: RefObject<HTMLElement | null>;
   triggerRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
+  onSwitchToLogin: () => void;
+  onAfterExit: () => void;
 };
 
 type RegistrationView = 'create' | 'verify' | 'welcome';
@@ -37,6 +38,8 @@ export function RegistrationModal({
   backgroundRef,
   triggerRef,
   onClose,
+  onSwitchToLogin,
+  onAfterExit,
 }: RegistrationModalProps) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -224,7 +227,7 @@ export function RegistrationModal({
         options: {
           shouldCreateUser: true,
           data: { first_name: firstName.trim(), last_name: lastName.trim() },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/register`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/?auth=register')}`,
         },
       });
       if (error) throw error;
@@ -275,7 +278,9 @@ export function RegistrationModal({
       const { error } = await getSupabaseBrowserClient().auth.resend({
         type: 'signup',
         email,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/register` },
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/?auth=register')}`,
+        },
       });
       if (error) throw error;
       setResendSeconds(60);
@@ -313,7 +318,12 @@ export function RegistrationModal({
   const isApproved = kyc?.status === 'APPROVED';
 
   return (
-    <AnimatePresence onExitComplete={restoreBackground}>
+    <AnimatePresence
+      onExitComplete={() => {
+        restoreBackground();
+        onAfterExit();
+      }}
+    >
       {isOpen && (
         <motion.div
           {...overlayMotion}
@@ -413,9 +423,14 @@ export function RegistrationModal({
                 </form>
                 <p className="mt-3 text-center text-[13px] text-[#778391]">
                   Already have an account?{' '}
-                  <Link className="text-[#168fd4] hover:underline" href="/sign-in" onClick={close}>
+                  <button
+                    className="text-[#168fd4] hover:underline"
+                    disabled={isWorking}
+                    onClick={onSwitchToLogin}
+                    type="button"
+                  >
                     Sign in
-                  </Link>
+                  </button>
                 </p>
               </>
             )}
@@ -555,9 +570,9 @@ export function RegistrationModal({
                   </Button>
                   <Button
                     className="min-h-[44px] rounded-[7px] bg-landing-blue text-[14px] font-medium hover:bg-landing-blue/90"
-                    onClick={() => router.replace(isApproved ? '/dashboard' : '/kyc')}
+                    onClick={() => router.replace(isApproved ? '/dashboard?setup=1' : '/kyc')}
                   >
-                    {isApproved ? 'Continue to Dashboard' : 'Continue to KYC'}
+                    {isApproved ? 'Continue to Setup Checklist' : 'Continue to KYC'}
                   </Button>
                 </div>
                 {!user && !errorMessage && (

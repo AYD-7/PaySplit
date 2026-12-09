@@ -1,4 +1,11 @@
-export type User = { id: string; email: string; role: string; firstName?: string | null };
+export type User = {
+  id: string;
+  email: string;
+  role: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+};
 export type DashboardSummary = {
   currencies: {
     currency: string;

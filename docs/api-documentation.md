@@ -3,8 +3,8 @@
 The NestJS API listens on `PORT` (4000 by default). Swagger is available at `/docs`; `/health`
 returns a basic process response. Protected routes require a Supabase access token in
 `Authorization: Bearer <token>`. The API validates that token with Supabase and scopes records to
-the corresponding internal user. `GET /auth/me` includes the signed-in user's profile first name
-when one has been provided.
+the corresponding internal user. `GET /auth/me` includes the signed-in user's saved first name, last
+name, and phone when provided.
 
 ## Routes
 
@@ -63,3 +63,6 @@ Beneficiary account numbers are encrypted at rest; collection-account details ar
 their owner. Provider calls are kept outside database transactions. Paystack and Dojah are
 test/sandbox-only, and no provider round trip has been verified. See
 [payment integration](integrations/payments.md) and [KYC integration](integrations/kyc-provider.md).
+Repeated collection-account requests return active or pending status; a pending dedicated-account
+assignment is checked with Paystack before its confirmed details are returned, without initiating a
+second account creation request.

@@ -28,6 +28,7 @@ import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { formatMinorUnits } from '@/lib/format-money';
 import { useDashboardData } from '../hooks/use-dashboard-data';
 import type { Transaction } from '../types';
+import { SalarySetupWizard } from './salary-setup-wizard';
 
 const navigation = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -45,12 +46,20 @@ export function DashboardScreen() {
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [showCollectionForm, setShowCollectionForm] = useState(false);
+  const [showSalarySetup, setShowSalarySetup] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState('');
   const [today, setToday] = useState<Date | null>(null);
   const data = useDashboardData(search);
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setToday(new Date()));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('setup')) return;
+    url.searchParams.delete('setup');
+    window.history.replaceState(null, '', url);
+    const frame = window.requestAnimationFrame(() => setShowSalarySetup(true));
     return () => window.cancelAnimationFrame(frame);
   }, []);
   const email = data.me.data?.email ?? '';
@@ -68,7 +77,7 @@ export function DashboardScreen() {
 
   const signOut = async () => {
     await getSupabaseBrowserClient().auth.signOut();
-    router.replace('/sign-in');
+    router.replace('/?auth=login');
   };
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
@@ -317,16 +326,13 @@ export function DashboardScreen() {
                   </>
                 )}
               </div>
-              {!data.collection.isLoading &&
-                (!data.collection.data || data.collection.data.status === 'FAILED') && (
-                  <button
-                    className="shrink-0 rounded-lg bg-[#28a8f2] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#188fd5]"
-                    onClick={() => setShowCollectionForm(true)}
-                    type="button"
-                  >
-                    Set up <ArrowRight className="ml-1 inline" size={12} />
-                  </button>
-                )}
+              <button
+                className="shrink-0 rounded-lg bg-[#28a8f2] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#188fd5]"
+                onClick={() => setShowSalarySetup(true)}
+                type="button"
+              >
+                Setup checklist <ArrowRight className="ml-1 inline" size={12} />
+              </button>
               {data.collection.data?.status === 'PENDING' && (
                 <span className="shrink-0 rounded-full bg-amber-300/10 px-2.5 py-1 text-[10px] text-amber-100">
                   Pending
@@ -667,14 +673,20 @@ export function DashboardScreen() {
         </section>
       </div>
 
-      <CollectionModal
-        open={showCollectionForm}
-        onClose={() => setShowCollectionForm(false)}
+      <SalarySetupWizard
+        open={showSalarySetup}
+        onClose={() => setShowSalarySetup(false)}
+        user={data.me.data}
+        collection={data.collection.data}
+        collectionLoading={data.collection.isLoading}
+        collectionError={data.collection.error?.message}
+        wallets={data.wallets.data}
+        beneficiaries={data.beneficiaries.data}
+        rules={data.rules.data}
         pending={data.provision.isPending}
-        error={data.provision.error?.message}
-        onSubmit={(identity) =>
-          data.provision.mutate(identity, { onSuccess: () => setShowCollectionForm(false) })
-        }
+        provisionError={data.provision.error?.message}
+        onProvision={(identity) => data.provision.mutateAsync(identity)}
+        onRefresh={() => void data.collection.refetch()}
       />
     </main>
   );
@@ -966,100 +978,6 @@ function LoadingRows() {
     <div className="mt-4 grid gap-2" role="status" aria-label="Loading">
       <span className="h-12 animate-pulse rounded-lg bg-[#f2f5f7]" />
       <span className="h-12 animate-pulse rounded-lg bg-[#f2f5f7]" />
-    </div>
-  );
-}
-
-function CollectionModal({
-  open,
-  onClose,
-  pending,
-  error,
-  onSubmit,
-}: {
-  open: boolean;
-  onClose: () => void;
-  pending: boolean;
-  error?: string;
-  onSubmit: (identity: { firstName: string; lastName: string; phone: string }) => void;
-}) {
-  if (!open) return null;
-  return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-[#07131d]/65 p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        aria-labelledby="collection-title"
-        aria-modal="true"
-        className="w-full max-w-[430px] rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
-        role="dialog"
-      >
-        <div className="mb-4 flex items-start justify-between">
-          <div>
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.12em] text-[#238fd0]">
-              Paystack test mode
-            </p>
-            <h2 className="m-0 text-lg font-semibold" id="collection-title">
-              Set up salary account
-            </h2>
-          </div>
-          <button
-            aria-label="Close dialog"
-            className="grid size-8 place-items-center rounded-lg text-[#77828d] hover:bg-[#f3f6f8]"
-            onClick={onClose}
-            type="button"
-          >
-            <X size={17} />
-          </button>
-        </div>
-        <p className="mb-4 text-xs leading-5 text-[#78838d]">
-          Provide the account holder details needed to request your dedicated collection account. No
-          salary amount is estimated or displayed before payment confirmation.
-        </p>
-        <form
-          className="grid gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const values = new FormData(event.currentTarget);
-            onSubmit({
-              firstName: String(values.get('firstName') ?? ''),
-              lastName: String(values.get('lastName') ?? ''),
-              phone: String(values.get('phone') ?? ''),
-            });
-          }}
-        >
-          <label className="grid gap-1 text-xs font-medium" htmlFor="collection-first">
-            First name
-            <Input autoComplete="given-name" id="collection-first" name="firstName" required />
-          </label>
-          <label className="grid gap-1 text-xs font-medium" htmlFor="collection-last">
-            Last name
-            <Input autoComplete="family-name" id="collection-last" name="lastName" required />
-          </label>
-          <label className="grid gap-1 text-xs font-medium" htmlFor="collection-phone">
-            Phone number
-            <Input
-              autoComplete="tel"
-              id="collection-phone"
-              inputMode="tel"
-              name="phone"
-              placeholder="+2348012345678"
-              required
-            />
-          </label>
-          {error && (
-            <p className="m-0 text-xs text-rose-700" role="alert">
-              {error}
-            </p>
-          )}
-          <Button className="mt-2" disabled={pending}>
-            {pending ? 'Requesting account…' : 'Request test account'}
-          </Button>
-        </form>
-      </section>
     </div>
   );
 }

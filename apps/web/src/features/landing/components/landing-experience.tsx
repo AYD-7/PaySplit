@@ -1,22 +1,42 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { LoginModal } from '@/features/auth/components/login-modal';
 import { RegistrationModal } from '@/features/auth/components/registration-modal';
 import { HeroSection } from '@/features/landing/components/hero-section';
 import { LandingNavbar } from '@/features/landing/components/landing-navbar';
 
-export function LandingExperience({
-  initialAuthView = 'login',
-}: {
-  initialAuthView?: 'login' | 'register';
-}) {
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [isRegistrationOpen, setIsRegistrationOpen] = useState(initialAuthView === 'register');
+type AuthView = 'login' | 'register';
+
+export function LandingExperience() {
+  const [activeAuthView, setActiveAuthView] = useState<AuthView | null>(null);
+  const pendingAuthViewRef = useRef<AuthView | null>(null);
   const backgroundRef = useRef<HTMLElement>(null);
   const loginButtonRef = useRef<HTMLButtonElement>(null);
   const registerButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const requestedView = url.searchParams.get('auth');
+    if (requestedView !== 'login' && requestedView !== 'register') return;
+
+    url.searchParams.delete('auth');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    const frame = window.requestAnimationFrame(() => setActiveAuthView(requestedView));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const switchAuthView = useCallback((view: AuthView) => {
+    pendingAuthViewRef.current = view;
+    setActiveAuthView(null);
+  }, []);
+
+  const finishModalExit = useCallback(() => {
+    const nextView = pendingAuthViewRef.current;
+    pendingAuthViewRef.current = null;
+    if (nextView) setActiveAuthView(nextView);
+  }, []);
 
   return (
     <>
@@ -25,11 +45,13 @@ export function LandingExperience({
           <LandingNavbar
             onLoginClick={(trigger) => {
               loginButtonRef.current = trigger ?? null;
-              setIsLoginOpen(true);
+              pendingAuthViewRef.current = null;
+              setActiveAuthView('login');
             }}
             onRegisterClick={(trigger) => {
               registerButtonRef.current = trigger ?? null;
-              setIsRegistrationOpen(true);
+              pendingAuthViewRef.current = null;
+              setActiveAuthView('register');
             }}
           />
           <HeroSection />
@@ -37,14 +59,18 @@ export function LandingExperience({
       </main>
       <LoginModal
         backgroundRef={backgroundRef}
-        isOpen={isLoginOpen}
-        onClose={() => setIsLoginOpen(false)}
+        isOpen={activeAuthView === 'login'}
+        onClose={() => setActiveAuthView(null)}
+        onAfterExit={finishModalExit}
+        onSwitchToRegistration={() => switchAuthView('register')}
         triggerRef={loginButtonRef}
       />
       <RegistrationModal
         backgroundRef={backgroundRef}
-        isOpen={isRegistrationOpen}
-        onClose={() => setIsRegistrationOpen(false)}
+        isOpen={activeAuthView === 'register'}
+        onClose={() => setActiveAuthView(null)}
+        onAfterExit={finishModalExit}
+        onSwitchToLogin={() => switchAuthView('login')}
         triggerRef={registerButtonRef}
       />
     </>

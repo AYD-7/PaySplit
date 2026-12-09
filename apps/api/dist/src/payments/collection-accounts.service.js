@@ -71,24 +71,36 @@ let CollectionAccountsService = class CollectionAccountsService {
                 phone: input.phone,
             },
         });
-        let account = await this.prisma.$transaction(async (tx) => {
-            const created = await tx.collectionAccount.upsert({
-                where: { userId },
-                create: {
-                    userId,
-                    provider: 'PAYSTACK',
-                    currency: 'NGN',
-                    status: CollectionAccountStatus.PENDING,
-                },
-                update: {
-                    provider: 'PAYSTACK',
-                    currency: 'NGN',
-                    status: CollectionAccountStatus.PENDING,
-                    accountNumberCiphertext: null,
-                    accountNumberLast4: null,
-                },
-            });
-            if (!created.ledgerAccountId) {
+        const reservation = await this.prisma.$transaction(async (tx) => {
+            await tx.$queryRaw `SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+            const existing = await tx.collectionAccount.findUnique({ where: { userId } });
+            if (existing &&
+                (existing.status === CollectionAccountStatus.ACTIVE ||
+                    existing.status === CollectionAccountStatus.PENDING)) {
+                return { account: existing, shouldProvision: false };
+            }
+            const account = existing
+                ? await tx.collectionAccount.update({
+                    where: { id: existing.id },
+                    data: {
+                        provider: 'PAYSTACK',
+                        currency: 'NGN',
+                        status: CollectionAccountStatus.PENDING,
+                        isActive: false,
+                        accountNumberCiphertext: null,
+                        accountNumberLast4: null,
+                    },
+                })
+                : await tx.collectionAccount.create({
+                    data: {
+                        userId,
+                        provider: 'PAYSTACK',
+                        currency: 'NGN',
+                        status: CollectionAccountStatus.PENDING,
+                    },
+                });
+            let reservedAccount = account;
+            if (!reservedAccount.ledgerAccountId) {
                 const ledger = await tx.ledgerAccount.create({
                     data: {
                         userId,
@@ -97,13 +109,23 @@ let CollectionAccountsService = class CollectionAccountsService {
                         currency: 'NGN',
                     },
                 });
-                return tx.collectionAccount.update({
-                    where: { id: created.id },
+                reservedAccount = await tx.collectionAccount.update({
+                    where: { id: reservedAccount.id },
                     data: { ledgerAccountId: ledger.id },
                 });
             }
-            return created;
+            return { account: reservedAccount, shouldProvision: true };
         });
+        let account = reservation.account;
+        if (!reservation.shouldProvision) {
+            if (account.providerCustomerCode) {
+                const customer = await this.paystack.fetchCustomer(account.providerCustomerCode);
+                const dva = customer.dedicated_account;
+                if (dva?.assigned && dva.active && dva.account_number)
+                    await this.activate(account.id, dva);
+            }
+            return this.get(userId);
+        }
         let customerCode = account.providerCustomerCode;
         try {
             if (!customerCode) {
