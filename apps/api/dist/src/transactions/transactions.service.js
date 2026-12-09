@@ -8,7 +8,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PaymentKind, SplitDestinationType, } from '../../generated/prisma/enums.js';
+import { PaymentKind, SplitDestinationType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 let TransactionsService = class TransactionsService {
     prisma;
@@ -92,9 +92,7 @@ let TransactionsService = class TransactionsService {
                 id: transfer.id,
                 type: 'BENEFICIARY_TRANSFER',
                 status: transfer.status,
-                reference: transfer.providerReference ??
-                    transfer.payment.providerPaymentId ??
-                    transfer.payment.id,
+                reference: transfer.providerReference ?? transfer.payment.providerPaymentId ?? transfer.payment.id,
                 amountMinor: transfer.payment.amountMinor.toString(),
                 currency: transfer.payment.currency,
                 createdAt: transfer.createdAt,
@@ -116,15 +114,12 @@ let TransactionsService = class TransactionsService {
         const query = filters.search?.toLowerCase();
         const filtered = rows
             .filter((row) => (!filters.type || row.type === filters.type) &&
-            (!filters.status ||
-                String(row.status).toLowerCase() ===
-                    filters.status.toLowerCase()) &&
+            (!filters.status || String(row.status).toLowerCase() === filters.status.toLowerCase()) &&
             (!query ||
                 row.id.toLowerCase().includes(query) ||
                 row.reference.toLowerCase().includes(query) ||
                 JSON.stringify(row.details).toLowerCase().includes(query)))
-            .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() ||
-            a.id.localeCompare(b.id));
+            .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id));
         const start = (filters.page - 1) * filters.limit;
         return {
             items: filtered.slice(start, start + filters.limit),
@@ -242,9 +237,7 @@ let TransactionsService = class TransactionsService {
             id: transfer.id,
             type: 'BENEFICIARY_TRANSFER',
             status: transfer.status,
-            reference: transfer.providerReference ??
-                transfer.payment.providerPaymentId ??
-                transfer.payment.id,
+            reference: transfer.providerReference ?? transfer.payment.providerPaymentId ?? transfer.payment.id,
             amountMinor: transfer.payment.amountMinor.toString(),
             currency: transfer.payment.currency,
             createdAt: transfer.createdAt,

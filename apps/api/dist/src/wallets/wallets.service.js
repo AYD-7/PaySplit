@@ -44,9 +44,7 @@ let WalletsService = class WalletsService {
             include: { ledgerAccount: true },
             orderBy: { createdAt: 'desc' },
         });
-        const ids = wallets
-            .map((x) => x.ledgerAccountId)
-            .filter((x) => !!x);
+        const ids = wallets.map((x) => x.ledgerAccountId).filter((x) => !!x);
         const grouped = ids.length
             ? await this.prisma.ledgerEntry.groupBy({
                 by: ['ledgerAccountId', 'direction'],
@@ -57,8 +55,7 @@ let WalletsService = class WalletsService {
         const balances = new Map();
         for (const row of grouped) {
             const amount = row._sum.amountMinor ?? 0n;
-            balances.set(row.ledgerAccountId, (balances.get(row.ledgerAccountId) ?? 0n) +
-                (row.direction === 'CREDIT' ? amount : -amount));
+            balances.set(row.ledgerAccountId, (balances.get(row.ledgerAccountId) ?? 0n) + (row.direction === 'CREDIT' ? amount : -amount));
         }
         return wallets.map((wallet) => this.present(wallet, balances.get(wallet.ledgerAccountId ?? '') ?? 0n));
     }
@@ -77,9 +74,7 @@ let WalletsService = class WalletsService {
             })
             : [];
         const balance = grouped.reduce((sum, row) => sum +
-            (row.direction === 'CREDIT'
-                ? (row._sum.amountMinor ?? 0n)
-                : -(row._sum.amountMinor ?? 0n)), 0n);
+            (row.direction === 'CREDIT' ? (row._sum.amountMinor ?? 0n) : -(row._sum.amountMinor ?? 0n)), 0n);
         return this.present(wallet, balance);
     }
     async update(userId, id, input) {
@@ -102,8 +97,7 @@ let WalletsService = class WalletsService {
             });
         }
         catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError &&
-                error.code === 'P2025')
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025')
                 throw new NotFoundException('Wallet not found');
             throw error;
         }

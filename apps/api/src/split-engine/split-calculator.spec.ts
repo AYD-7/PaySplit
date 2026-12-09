@@ -39,10 +39,7 @@ describe('calculateSplit', () => {
         fixedMinor: 80n,
       },
     ]);
-    expect(result.allocations.map((x) => x.status)).toEqual([
-      'SKIPPED',
-      'ALLOCATED',
-    ]);
+    expect(result.allocations.map((x) => x.status)).toEqual(['SKIPPED', 'ALLOCATED']);
     expect(result.remainingMinor).toBe(20n);
   });
   it('uses priority, creation time, and id as deterministic ordering', () => {
@@ -77,9 +74,7 @@ describe('calculateSplit', () => {
       },
     ]);
     expect(result.allocations[0].requestedMinor).toBe(2n);
-    expect(result.allocatedMinor + result.remainingMinor).toBe(
-      result.salaryMinor,
-    );
+    expect(result.allocatedMinor + result.remainingMinor).toBe(result.salaryMinor);
   });
   it('rejects invalid or zero-value rules', () => {
     expect(() =>

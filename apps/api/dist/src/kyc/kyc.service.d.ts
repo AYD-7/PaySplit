@@ -5,6 +5,17 @@ export declare class KycService {
     private readonly prisma;
     private readonly provider;
     constructor(prisma: PrismaService, provider: KycProvider);
+    profileBasics(userId: string): Promise<{
+        phone: string | null;
+        country: string;
+    }>;
+    saveProfileBasics(userId: string, input: {
+        country: string;
+        phone: string;
+    }): Promise<{
+        phone: string | null;
+        country: string;
+    }>;
     status(userId: string): Promise<{
         providerConfigured: boolean;
         id: string;

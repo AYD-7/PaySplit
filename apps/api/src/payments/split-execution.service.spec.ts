@@ -7,9 +7,7 @@ import { PaystackClient } from './paystack.client.js';
 
 describe('SplitExecutionService salary idempotency', () => {
   it('returns the existing execution for a repeated salary receipt event without new writes', async () => {
-    const findFirst = vi
-      .fn()
-      .mockResolvedValue({ splitExecution: { id: 'execution-existing' } });
+    const findFirst = vi.fn().mockResolvedValue({ splitExecution: { id: 'execution-existing' } });
     const receiptCreate = vi.fn();
     const paymentCreate = vi.fn();
     const executionCreate = vi.fn();

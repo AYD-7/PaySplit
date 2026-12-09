@@ -17,8 +17,5 @@ const percentage = z.object({
     fixedMinor: z.never().optional(),
     priority: z.number().int().min(1).max(10000),
 });
-export const createSplitRuleSchema = z.discriminatedUnion('method', [
-    fixed,
-    percentage,
-]);
+export const createSplitRuleSchema = z.discriminatedUnion('method', [fixed, percentage]);
 //# sourceMappingURL=split-rule.schemas.js.map

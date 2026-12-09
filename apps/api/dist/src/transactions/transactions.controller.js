@@ -26,11 +26,7 @@ let TransactionsController = class TransactionsController {
     list(user, page = 1, limit = 20, type, status, search) {
         if (page < 1 || limit < 1 || limit > 100)
             throw new BadRequestException('page must be positive and limit must be between 1 and 100');
-        const allowed = [
-            'SALARY_RECEIPT',
-            'WALLET_ALLOCATION',
-            'BENEFICIARY_TRANSFER',
-        ];
+        const allowed = ['SALARY_RECEIPT', 'WALLET_ALLOCATION', 'BENEFICIARY_TRANSFER'];
         if (type && !allowed.includes(type))
             throw new BadRequestException('Unsupported transaction type');
         return this.transactions.list(user.id, {

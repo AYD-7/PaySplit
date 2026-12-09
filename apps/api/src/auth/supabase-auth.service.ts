@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import {
   createClient,
   type SupabaseClient,
@@ -15,10 +11,8 @@ export class SupabaseAuthService {
   private getClient(): SupabaseClient {
     if (this.client) return this.client;
     const url = process.env.SUPABASE_URL;
-    const key =
-      process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY;
-    if (!url || !key)
-      throw new ServiceUnavailableException('Supabase Auth is not configured');
+    const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY;
+    if (!url || !key) throw new ServiceUnavailableException('Supabase Auth is not configured');
     this.client = createClient(url, key, {
       auth: {
         autoRefreshToken: false,
@@ -31,18 +25,13 @@ export class SupabaseAuthService {
   async verifyAccessToken(token: string): Promise<SupabaseUser> {
     try {
       const { data, error } = await this.getClient().auth.getUser(token);
-      if (error || !data.user?.email)
+      if (error || !data.user?.email || !data.user.email_confirmed_at)
         throw new UnauthorizedException('Invalid or expired access token');
       return data.user;
     } catch (error) {
-      if (
-        error instanceof UnauthorizedException ||
-        error instanceof ServiceUnavailableException
-      )
+      if (error instanceof UnauthorizedException || error instanceof ServiceUnavailableException)
         throw error;
-      throw new ServiceUnavailableException(
-        'Identity service could not verify the access token',
-      );
+      throw new ServiceUnavailableException('Identity service could not verify the access token');
     }
   }
 }

@@ -1,9 +1,4 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 import { SupabaseAuthService } from './supabase-auth.service.js';
 import { UsersService } from '../users/users.service.js';
@@ -14,6 +9,7 @@ export type AuthenticatedUser = {
   authUserId: string;
   email: string;
   role: UserRole;
+  firstName?: string | null;
 };
 export type AuthenticatedRequest = Request & { user: AuthenticatedUser };
 

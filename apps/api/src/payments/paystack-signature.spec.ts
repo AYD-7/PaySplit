@@ -56,17 +56,9 @@ describe('verifyPaystackSignature', () => {
 
   it('supports the legacy x-paystack-signature with the test secret key', () => {
     const signature = createHmac('sha512', secret).update(raw).digest('hex');
-    expect(
-      verifyPaystackSignature(
-        raw,
-        { legacy: signature },
-        { secretKey: secret },
-      ),
-    ).toBe(true);
+    expect(verifyPaystackSignature(raw, { legacy: signature }, { secretKey: secret })).toBe(true);
   });
 
   it('rejects malformed signatures', () =>
-    expect(
-      verifyPaystackSignature(raw, { legacy: 'abc' }, { secretKey: secret }),
-    ).toBe(false));
+    expect(verifyPaystackSignature(raw, { legacy: 'abc' }, { secretKey: secret })).toBe(false));
 });

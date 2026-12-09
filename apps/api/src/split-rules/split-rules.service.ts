@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateSplitRuleInput } from './split-rule.schemas.js';
@@ -43,29 +39,18 @@ export class SplitRulesService {
           userId,
           name: input.name,
           method: input.method,
-          fixedMinor:
-            input.method === 'FIXED' ? BigInt(input.fixedMinor) : null,
-          percentageBps:
-            input.method === 'PERCENTAGE' ? input.percentageBps : null,
+          fixedMinor: input.method === 'FIXED' ? BigInt(input.fixedMinor) : null,
+          percentageBps: input.method === 'PERCENTAGE' ? input.percentageBps : null,
           priority: input.priority,
-          walletId:
-            input.destinationType === 'WALLET' ? input.destinationId : null,
-          beneficiaryId:
-            input.destinationType === 'BENEFICIARY'
-              ? input.destinationId
-              : null,
+          walletId: input.destinationType === 'WALLET' ? input.destinationId : null,
+          beneficiaryId: input.destinationType === 'BENEFICIARY' ? input.destinationId : null,
         },
         include: { wallet: true, beneficiary: true },
       });
       return { ...rule, fixedMinor: rule.fixedMinor?.toString() ?? null };
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      )
-        throw new ConflictException(
-          'This destination already has a split rule',
-        );
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
+        throw new ConflictException('This destination already has a split rule');
       throw error;
     }
   }

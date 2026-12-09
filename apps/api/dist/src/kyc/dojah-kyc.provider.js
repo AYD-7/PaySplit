@@ -4,7 +4,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
-import { Injectable, ServiceUnavailableException, UnauthorizedException, } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { KycStatus } from '../../generated/prisma/enums.js';
 let DojahKycProvider = class DojahKycProvider {
@@ -40,9 +40,7 @@ let DojahKycProvider = class DojahKycProvider {
         catch {
             throw new ServiceUnavailableException('Dojah verification result could not be retrieved');
         }
-        const result = (await response
-            .json()
-            .catch(() => null));
+        const result = (await response.json().catch(() => null));
         if (!response.ok || !result || result.reference_id !== referenceId) {
             throw new ServiceUnavailableException('Dojah verification result could not be confirmed');
         }
@@ -57,8 +55,7 @@ let DojahKycProvider = class DojahKycProvider {
         if (!signature || !/^[0-9a-f]{64}$/i.test(signature))
             throw new UnauthorizedException('Invalid Dojah webhook signature');
         const actual = Buffer.from(signature, 'hex');
-        if (actual.length !== expected.length ||
-            !timingSafeEqual(actual, expected)) {
+        if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
             throw new UnauthorizedException('Invalid Dojah webhook signature');
         }
         let event;
@@ -68,8 +65,7 @@ let DojahKycProvider = class DojahKycProvider {
         catch {
             throw new UnauthorizedException('Dojah webhook body is invalid');
         }
-        if (typeof event.reference_id !== 'string' ||
-            event.reference_id.length < 10) {
+        if (typeof event.reference_id !== 'string' || event.reference_id.length < 10) {
             throw new UnauthorizedException('Dojah webhook reference is invalid');
         }
         return { referenceId: event.reference_id, outcome: this.toOutcome(event) };
@@ -78,9 +74,7 @@ let DojahKycProvider = class DojahKycProvider {
         const state = typeof result.verification_status === 'string'
             ? result.verification_status.toLowerCase()
             : '';
-        const identityType = typeof result.id_type === 'string'
-            ? result.id_type.slice(0, 40)
-            : undefined;
+        const identityType = typeof result.id_type === 'string' ? result.id_type.slice(0, 40) : undefined;
         if (state === 'ongoing')
             return { status: KycStatus.IN_PROGRESS, identityType };
         if (state === 'pending')

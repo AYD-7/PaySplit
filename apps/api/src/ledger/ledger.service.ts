@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import type { LedgerDirection } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -22,27 +18,15 @@ export type PostLedgerTransaction = {
 };
 
 export function validateLedgerPosting(input: PostLedgerTransaction): void {
-  if (
-    !input.reference.trim() ||
-    !input.idempotencyKey.trim() ||
-    !input.description.trim()
-  )
+  if (!input.reference.trim() || !input.idempotencyKey.trim() || !input.description.trim())
     throw new UnprocessableEntityException(
       'Ledger reference, idempotency key, and description are required',
     );
   if (!/^[A-Z]{3}$/.test(input.currency))
-    throw new UnprocessableEntityException(
-      'Ledger currency must be a three-letter uppercase code',
-    );
+    throw new UnprocessableEntityException('Ledger currency must be a three-letter uppercase code');
   if (input.entries.length < 2)
-    throw new UnprocessableEntityException(
-      'A ledger transaction requires at least two entries',
-    );
-  if (
-    input.entries.some(
-      (entry) => !entry.ledgerAccountId || entry.amountMinor <= BigInt(0),
-    )
-  )
+    throw new UnprocessableEntityException('A ledger transaction requires at least two entries');
+  if (input.entries.some((entry) => !entry.ledgerAccountId || entry.amountMinor <= BigInt(0)))
     throw new UnprocessableEntityException(
       'Ledger entries require an account and a positive integer amount',
     );
@@ -53,9 +37,7 @@ export function validateLedgerPosting(input: PostLedgerTransaction): void {
     .filter((entry) => entry.direction === 'CREDIT')
     .reduce((sum, entry) => sum + entry.amountMinor, BigInt(0));
   if (debit !== credit)
-    throw new UnprocessableEntityException(
-      'Ledger debits and credits must balance',
-    );
+    throw new UnprocessableEntityException('Ledger debits and credits must balance');
 }
 
 @Injectable()
@@ -67,10 +49,7 @@ export class LedgerService {
     return this.prisma.$transaction((tx) => this.postInTransaction(tx, input));
   }
 
-  async postInTransaction(
-    tx: Prisma.TransactionClient,
-    input: PostLedgerTransaction,
-  ) {
+  async postInTransaction(tx: Prisma.TransactionClient, input: PostLedgerTransaction) {
     validateLedgerPosting(input);
     const existing = await tx.ledgerTransaction.findUnique({
       where: { idempotencyKey: input.idempotencyKey },
@@ -118,9 +97,7 @@ export class LedgerService {
         'Idempotency key was already used for a different ledger transaction',
       );
     }
-    const accountIds = [
-      ...new Set(input.entries.map((entry) => entry.ledgerAccountId)),
-    ];
+    const accountIds = [...new Set(input.entries.map((entry) => entry.ledgerAccountId))];
     const accounts = await tx.ledgerAccount.findMany({
       where: { id: { in: accountIds } },
       select: { id: true, currency: true },

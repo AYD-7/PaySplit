@@ -1,9 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
-import {
-  PaymentKind,
-  SplitDestinationType,
-} from '../../generated/prisma/enums.js';
+import { PaymentKind, SplitDestinationType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export type TransactionFilters = {
@@ -89,9 +86,7 @@ export class TransactionsService {
           reason: allocation.reason,
           executionId: allocation.splitExecutionId,
           salaryReceiptId: allocation.execution.salaryReceiptId,
-          salaryReference: this.reference(
-            allocation.execution.salaryReceipt.payment.metadata,
-          ),
+          salaryReference: this.reference(allocation.execution.salaryReceipt.payment.metadata),
         },
       })),
       ...transfers.map((transfer) => ({
@@ -99,9 +94,7 @@ export class TransactionsService {
         type: 'BENEFICIARY_TRANSFER' as const,
         status: transfer.status,
         reference:
-          transfer.providerReference ??
-          transfer.payment.providerPaymentId ??
-          transfer.payment.id,
+          transfer.providerReference ?? transfer.payment.providerPaymentId ?? transfer.payment.id,
         amountMinor: transfer.payment.amountMinor.toString(),
         currency: transfer.payment.currency,
         createdAt: transfer.createdAt,
@@ -111,9 +104,7 @@ export class TransactionsService {
           executionId: transfer.splitExecutionId,
           salaryReceiptId: transfer.splitExecution?.salaryReceipt.id ?? null,
           salaryReference: transfer.splitExecution
-            ? this.reference(
-                transfer.splitExecution.salaryReceipt.payment.metadata,
-              )
+            ? this.reference(transfer.splitExecution.salaryReceipt.payment.metadata)
             : null,
           transferCode: transfer.providerTransferId,
           requiresReconciliation: transfer.requiresReconciliation,
@@ -127,19 +118,13 @@ export class TransactionsService {
       .filter(
         (row) =>
           (!filters.type || row.type === filters.type) &&
-          (!filters.status ||
-            String(row.status).toLowerCase() ===
-              filters.status.toLowerCase()) &&
+          (!filters.status || String(row.status).toLowerCase() === filters.status.toLowerCase()) &&
           (!query ||
             row.id.toLowerCase().includes(query) ||
             row.reference.toLowerCase().includes(query) ||
             JSON.stringify(row.details).toLowerCase().includes(query)),
       )
-      .sort(
-        (a, b) =>
-          b.createdAt.getTime() - a.createdAt.getTime() ||
-          a.id.localeCompare(b.id),
-      );
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id));
     const start = (filters.page - 1) * filters.limit;
     return {
       items: filtered.slice(start, start + filters.limit),
@@ -234,9 +219,7 @@ export class TransactionsService {
           reason: allocation.reason,
           executionId: allocation.splitExecutionId,
           salaryReceiptId: allocation.execution.salaryReceiptId,
-          salaryReference: this.reference(
-            allocation.execution.salaryReceipt.payment.metadata,
-          ),
+          salaryReference: this.reference(allocation.execution.salaryReceipt.payment.metadata),
           method: allocation.method,
           rule: allocation.rule?.name ?? null,
           ledgerTransactionId: allocation.ledgerTransactionId,
@@ -262,9 +245,7 @@ export class TransactionsService {
       type: 'BENEFICIARY_TRANSFER' as const,
       status: transfer.status,
       reference:
-        transfer.providerReference ??
-        transfer.payment.providerPaymentId ??
-        transfer.payment.id,
+        transfer.providerReference ?? transfer.payment.providerPaymentId ?? transfer.payment.id,
       amountMinor: transfer.payment.amountMinor.toString(),
       currency: transfer.payment.currency,
       createdAt: transfer.createdAt,
@@ -274,9 +255,7 @@ export class TransactionsService {
         executionId: transfer.splitExecutionId,
         salaryReceiptId: transfer.splitExecution?.salaryReceipt.id ?? null,
         salaryReference: transfer.splitExecution
-          ? this.reference(
-              transfer.splitExecution.salaryReceipt.payment.metadata,
-            )
+          ? this.reference(transfer.splitExecution.salaryReceipt.payment.metadata)
           : null,
         transferCode: transfer.providerTransferId,
         requiresReconciliation: transfer.requiresReconciliation,

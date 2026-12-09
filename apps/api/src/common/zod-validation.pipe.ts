@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  type ArgumentMetadata,
-  type PipeTransform,
-} from '@nestjs/common';
+import { BadRequestException, type ArgumentMetadata, type PipeTransform } from '@nestjs/common';
 import type { ZodType } from 'zod';
 
 export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {

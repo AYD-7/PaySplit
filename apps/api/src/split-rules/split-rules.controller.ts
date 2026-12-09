@@ -1,20 +1,9 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, type AuthenticatedUser } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import {
-  createSplitRuleSchema,
-  type CreateSplitRuleInput,
-} from './split-rule.schemas.js';
+import { createSplitRuleSchema, type CreateSplitRuleInput } from './split-rule.schemas.js';
 import { SplitRulesService } from './split-rules.service.js';
 @ApiTags('Split rules')
 @ApiBearerAuth()
@@ -34,10 +23,7 @@ export class SplitRulesController {
   ) {
     return this.rules.create(user.id, body);
   }
-  @Patch(':id/pause') pause(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  @Patch(':id/pause') pause(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.rules.pause(user.id, id);
   }
 }

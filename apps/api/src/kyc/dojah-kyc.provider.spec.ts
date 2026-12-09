@@ -81,9 +81,9 @@ describe('DojahKycProvider', () => {
         ),
       ),
     );
-    expect(
-      (await new DojahKycProvider().verify('opaque-reference-123')).status,
-    ).toBe(KycStatus.REVIEW);
+    expect((await new DojahKycProvider().verify('opaque-reference-123')).status).toBe(
+      KycStatus.REVIEW,
+    );
   });
 
   it('maps failed, pending and ongoing provider states without granting approval', async () => {
@@ -108,9 +108,7 @@ describe('DojahKycProvider', () => {
           ),
         ),
       );
-      expect(
-        (await new DojahKycProvider().verify('opaque-reference-123')).status,
-      ).toBe(expected);
+      expect((await new DojahKycProvider().verify('opaque-reference-123')).status).toBe(expected);
     }
   });
 
@@ -121,15 +119,9 @@ describe('DojahKycProvider', () => {
     const raw = Buffer.from(
       '{"reference_id":"opaque-reference-123","status":true,"verification_status":"Completed","data":{"user_data":{"status":true},"id":{"status":true}}}',
     );
-    const signature = createHmac('sha256', 'webhook-secret')
-      .update(raw)
-      .digest('hex');
+    const signature = createHmac('sha256', 'webhook-secret').update(raw).digest('hex');
     const provider = new DojahKycProvider();
-    expect(provider.verifyWebhook(raw, signature).outcome.status).toBe(
-      KycStatus.APPROVED,
-    );
-    expect(() =>
-      provider.verifyWebhook(Buffer.from(raw.toString() + ' '), signature),
-    ).toThrow();
+    expect(provider.verifyWebhook(raw, signature).outcome.status).toBe(KycStatus.APPROVED);
+    expect(() => provider.verifyWebhook(Buffer.from(raw.toString() + ' '), signature)).toThrow();
   });
 });

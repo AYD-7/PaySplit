@@ -34,11 +34,7 @@ export function verifyPaystackSignature(
       }
     }
     // The timestamp is part of Paystack's signed message and limits replay age.
-    if (
-      timestamp === undefined ||
-      Math.abs(nowSeconds - timestamp) > 300 ||
-      !candidates.length
-    )
+    if (timestamp === undefined || Math.abs(nowSeconds - timestamp) > 300 || !candidates.length)
       return false;
     // Sign the original bytes; parsing and re-serializing JSON can change the digest.
     const expected = createHmac('sha512', secrets.webhookSecret)
@@ -46,15 +42,12 @@ export function verifyPaystackSignature(
       .update(rawBody)
       .digest();
     return candidates.some(
-      (item) =>
-        item.kid.startsWith('whk_') && equalHex(expected, item.signature),
+      (item) => item.kid.startsWith('whk_') && equalHex(expected, item.signature),
     );
   }
   if (headers.legacy && secrets.secretKey) {
     // Legacy signatures are kept for Paystack accounts that have not provided a signing secret.
-    const expected = createHmac('sha512', secrets.secretKey)
-      .update(rawBody)
-      .digest();
+    const expected = createHmac('sha512', secrets.secretKey).update(rawBody).digest();
     return equalHex(expected, headers.legacy.trim());
   }
   return false;

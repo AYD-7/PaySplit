@@ -3,7 +3,8 @@
 The NestJS API listens on `PORT` (4000 by default). Swagger is available at `/docs`; `/health`
 returns a basic process response. Protected routes require a Supabase access token in
 `Authorization: Bearer <token>`. The API validates that token with Supabase and scopes records to
-the corresponding internal user.
+the corresponding internal user. `GET /auth/me` includes the signed-in user's profile first name
+when one has been provided.
 
 ## Routes
 
@@ -14,14 +15,19 @@ the corresponding internal user.
 | Beneficiaries       | `GET /beneficiaries`, `POST /beneficiaries`, `DELETE /beneficiaries/:id` (archive)                                                |
 | Split rules         | `GET /split-rules`, `POST /split-rules`, `PATCH /split-rules/:id/pause`                                                           |
 | Collection account  | `GET /collection-account`, `POST /collection-account`                                                                             |
-| KYC                 | `GET /kyc/status`, `POST /kyc/submissions`, `POST /kyc/submissions/:id/refresh`                                                   |
+| KYC                 | `GET /kyc/status`, `GET /kyc/profile`, `PATCH /kyc/profile`, `POST /kyc/submissions`, `POST /kyc/submissions/:id/refresh`         |
 | Notifications       | `GET /notifications`                                                                                                              |
+| Dashboard           | `GET /dashboard/summary`                                                                                                          |
 | Transactions        | `GET /transactions`, `GET /transactions/:id`, `POST /transactions/:receiptId/run-now`, `POST /transactions/:transferId/reconcile` |
 | Provider webhooks   | `POST /webhooks/paystack`, `POST /webhooks/dojah`                                                                                 |
 
 `GET /transactions` accepts `page`, `limit` (1–100), `type`, `status`, and `search` filters.
 Supported types are `SALARY_RECEIPT`, `WALLET_ALLOCATION`, and `BENEFICIARY_TRANSFER`. Money is
 serialized as integer minor-unit strings. A transaction response includes fields such as:
+
+`GET /dashboard/summary` returns per-currency confirmed salary totals and six monthly buckets,
+computed from persisted salary receipts for the signed-in user. Months without a receipt are zero;
+no expected salary or forecast is included.
 
 ```json
 {
@@ -42,6 +48,10 @@ Content-Type: application/json
 
 {"consent":true,"identityType":"NIN"}
 ```
+
+`GET /kyc/profile` returns only the signed-in user's country and phone. `PATCH /kyc/profile` accepts
+`{"country":"NG","phone":"+2348034567890"}` and validates the phone server-side. Identity numbers,
+document images, and biometric data are not accepted by PaySplit endpoints.
 
 ## Webhook and data boundaries
 

@@ -7,10 +7,10 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { Injectable, NotFoundException, ServiceUnavailableException, } from '@nestjs/common';
-import { CollectionAccountStatus, LedgerAccountType, } from '../../generated/prisma/enums.js';
+import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { CollectionAccountStatus, LedgerAccountType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { decryptPayoutAccount, encryptPayoutAccount, } from '../beneficiaries/payout-crypto.js';
+import { decryptPayoutAccount, encryptPayoutAccount } from '../beneficiaries/payout-crypto.js';
 import { PaystackClient, PaystackHttpError, } from './paystack.client.js';
 let CollectionAccountsService = class CollectionAccountsService {
     prisma;
@@ -39,13 +39,10 @@ let CollectionAccountsService = class CollectionAccountsService {
             id: item.id,
             status: item.status,
             accountName: item.accountName,
-            accountNumber: item.status === CollectionAccountStatus.ACTIVE &&
-                item.accountNumberCiphertext
+            accountNumber: item.status === CollectionAccountStatus.ACTIVE && item.accountNumberCiphertext
                 ? decryptPayoutAccount(item.accountNumberCiphertext)
                 : null,
-            accountNumberMasked: item.accountNumberLast4
-                ? `•••• ${item.accountNumberLast4}`
-                : null,
+            accountNumberMasked: item.accountNumberLast4 ? `•••• ${item.accountNumberLast4}` : null,
             bankName: item.bankName,
             currency: item.currency,
             provider: item.provider,

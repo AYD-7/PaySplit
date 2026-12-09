@@ -10,12 +10,12 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { ConflictException, Inject, Injectable, NotFoundException, } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '../../generated/prisma/client.js';
 import { KycStatus, WebhookStatus } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { KYC_PROVIDER, } from './kyc-provider.js';
+import { KYC_PROVIDER } from './kyc-provider.js';
 const ACTIVE_STATUSES = [
     KycStatus.IN_PROGRESS,
     KycStatus.PENDING,
@@ -33,6 +33,21 @@ let KycService = class KycService {
     constructor(prisma, provider) {
         this.prisma = prisma;
         this.provider = provider;
+    }
+    async profileBasics(userId) {
+        const profile = await this.prisma.userProfile.findUnique({
+            where: { userId },
+            select: { country: true, phone: true },
+        });
+        return profile ?? { country: 'NG', phone: null };
+    }
+    async saveProfileBasics(userId, input) {
+        return this.prisma.userProfile.upsert({
+            where: { userId },
+            create: { userId, country: input.country, phone: input.phone },
+            update: { country: input.country, phone: input.phone },
+            select: { country: true, phone: true },
+        });
     }
     async status(userId) {
         const latest = await this.prisma.kYCVerification.findFirst({
@@ -169,8 +184,7 @@ let KycService = class KycService {
             });
         }
         catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError &&
-                error.code === 'P2002')
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
                 return { accepted: true, duplicate: true };
             throw error;
         }

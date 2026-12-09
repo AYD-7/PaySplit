@@ -10,7 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { AuthGuard } from '../auth/auth.guard.js';
@@ -21,6 +21,13 @@ const submissionSchema = z.object({
     consent: z.literal(true),
     identityType: z.enum(['NIN', 'BVN', 'PASSPORT', 'DRIVERS_LICENSE']),
 });
+const profileBasicsSchema = z.object({
+    country: z.literal('NG'),
+    phone: z
+        .string()
+        .trim()
+        .regex(/^\+?[1-9][0-9]{7,14}$/),
+});
 let KycController = class KycController {
     service;
     constructor(service) {
@@ -28,6 +35,12 @@ let KycController = class KycController {
     }
     status(user) {
         return this.service.status(user.id);
+    }
+    profile(user) {
+        return this.service.profileBasics(user.id);
+    }
+    saveProfile(user, body) {
+        return this.service.saveProfileBasics(user.id, body);
     }
     submit(user, body) {
         return this.service.submit(user.id, body.identityType);
@@ -43,6 +56,21 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], KycController.prototype, "status", null);
+__decorate([
+    Get('profile'),
+    __param(0, CurrentUser()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], KycController.prototype, "profile", null);
+__decorate([
+    Patch('profile'),
+    __param(0, CurrentUser()),
+    __param(1, Body(new ZodValidationPipe(profileBasicsSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], KycController.prototype, "saveProfile", null);
 __decorate([
     Post('submissions'),
     __param(0, CurrentUser()),

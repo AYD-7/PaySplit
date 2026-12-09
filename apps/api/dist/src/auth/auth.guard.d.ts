@@ -8,6 +8,7 @@ export type AuthenticatedUser = {
     authUserId: string;
     email: string;
     role: UserRole;
+    firstName?: string | null;
 };
 export type AuthenticatedRequest = Request & {
     user: AuthenticatedUser;

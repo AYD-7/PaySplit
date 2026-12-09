@@ -7,6 +7,22 @@ import type { KycProvider } from './kyc-provider.js';
 describe('KycService', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('stores only country and phone in the profile basics step', async () => {
+    const upsert = vi.fn().mockResolvedValue({ country: 'NG', phone: '+2348034567890' });
+    const prisma = { userProfile: { upsert } };
+    const service = new KycService(prisma as never, { name: 'DOJAH' } as KycProvider);
+
+    await expect(
+      service.saveProfileBasics('user-1', { country: 'NG', phone: '+2348034567890' }),
+    ).resolves.toEqual({ country: 'NG', phone: '+2348034567890' });
+    expect(upsert).toHaveBeenCalledWith({
+      where: { userId: 'user-1' },
+      create: { userId: 'user-1', country: 'NG', phone: '+2348034567890' },
+      update: { country: 'NG', phone: '+2348034567890' },
+      select: { country: true, phone: true },
+    });
+  });
+
   it('starts a consented submission with opaque reference and no identity number fields', async () => {
     const create = vi.fn().mockResolvedValue({
       id: 'kyc-1',
@@ -54,13 +70,10 @@ describe('KycService', () => {
       widgetConfig: () => null,
       verify,
     } as unknown as KycProvider;
-    const service = new KycService(
-      { kYCVerification: { findFirst } } as never,
-      provider,
+    const service = new KycService({ kYCVerification: { findFirst } } as never, provider);
+    await expect(service.refresh('user-a', 'verification-user-b')).rejects.toBeInstanceOf(
+      NotFoundException,
     );
-    await expect(
-      service.refresh('user-a', 'verification-user-b'),
-    ).rejects.toBeInstanceOf(NotFoundException);
     expect(findFirst).toHaveBeenCalledWith({
       where: { id: 'verification-user-b', userId: 'user-a', provider: 'DOJAH' },
     });
@@ -77,9 +90,9 @@ describe('KycService', () => {
       },
     } as unknown as KycProvider;
     const service = new KycService(prisma as never, provider);
-    await expect(
-      service.handleWebhook(Buffer.from('{}'), 'bad'),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.handleWebhook(Buffer.from('{}'), 'bad')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
@@ -117,14 +130,9 @@ describe('KycService', () => {
     } as unknown as KycProvider;
     const service = new KycService(prisma as never, provider);
     expect(
-      await service.handleWebhook(
-        Buffer.from('{"private":"raw identity payload"}'),
-        'signed',
-      ),
+      await service.handleWebhook(Buffer.from('{"private":"raw identity payload"}'), 'signed'),
     ).toEqual({ accepted: true, duplicate: false });
-    expect(webhookCreate.mock.calls[0][0].data.payload).not.toHaveProperty(
-      'private',
-    );
+    expect(webhookCreate.mock.calls[0][0].data.payload).not.toHaveProperty('private');
     expect(kycUpdate.mock.calls[0][0].data).toMatchObject({
       status: KycStatus.APPROVED,
       identityType: 'NIN',

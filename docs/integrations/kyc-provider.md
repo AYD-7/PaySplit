@@ -2,6 +2,13 @@
 
 ## Current adapter
 
+The web KYC route presents a three-step onboarding layout: profile basics, identity-region/method
+selection, and provider-hosted liveness. Country and phone are saved through the owner-scoped
+`GET/PATCH /kyc/profile` API; the existing `UserProfile.country` and `UserProfile.phone` columns are
+used, so this adds no migration. Identity numbers, document images, and biometric data stay in the
+Dojah hosted flow and are never sent to PaySplit APIs. The approval modal is rendered only after
+`GET /kyc/status` reports the backend status `APPROVED`.
+
 The API defines a provider-neutral `KycProvider` interface and a Dojah adapter restricted to sandbox
 mode. The signed-in user submits consent and an identity type; the API creates an opaque per-attempt
 reference and returns public widget configuration. The browser does not send identity numbers to

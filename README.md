@@ -99,3 +99,6 @@ financial records. See [database design](docs/database-design.md) and
 - `apps/web`: Next.js App Router frontend
 - `apps/api`: NestJS API, Prisma schema, migrations, unit and integration tests
 - `docs`: architecture, setup, API, security, workflow, integration, and status documentation
+
+See [authentication and registration](docs/authentication.md) for Supabase email-code registration,
+confirmation callback, Resend SMTP setup, and the separation between email verification and KYC.

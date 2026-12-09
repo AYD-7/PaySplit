@@ -7,6 +7,7 @@ export declare class UsersService {
         email: string;
         metadata?: Record<string, unknown>;
     }): Promise<{
+        firstName: string | null;
         id: string;
         email: string;
         role: import("../../generated/prisma/enums.js").UserRole;

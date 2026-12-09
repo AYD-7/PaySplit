@@ -7,12 +7,10 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { ConflictException, Injectable, UnprocessableEntityException, } from '@nestjs/common';
+import { ConflictException, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 export function validateLedgerPosting(input) {
-    if (!input.reference.trim() ||
-        !input.idempotencyKey.trim() ||
-        !input.description.trim())
+    if (!input.reference.trim() || !input.idempotencyKey.trim() || !input.description.trim())
         throw new UnprocessableEntityException('Ledger reference, idempotency key, and description are required');
     if (!/^[A-Z]{3}$/.test(input.currency))
         throw new UnprocessableEntityException('Ledger currency must be a three-letter uppercase code');
@@ -68,9 +66,7 @@ let LedgerService = class LedgerService {
                 return existing;
             throw new ConflictException('Idempotency key was already used for a different ledger transaction');
         }
-        const accountIds = [
-            ...new Set(input.entries.map((entry) => entry.ledgerAccountId)),
-        ];
+        const accountIds = [...new Set(input.entries.map((entry) => entry.ledgerAccountId))];
         const accounts = await tx.ledgerAccount.findMany({
             where: { id: { in: accountIds } },
             select: { id: true, currency: true },

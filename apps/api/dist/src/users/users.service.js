@@ -21,18 +21,15 @@ let UsersService = class UsersService {
             update: { email: identity.email },
             select: { id: true, email: true, role: true, createdAt: true },
         });
-        const firstName = typeof identity.metadata?.first_name === 'string'
-            ? identity.metadata.first_name
-            : null;
-        const lastName = typeof identity.metadata?.last_name === 'string'
-            ? identity.metadata.last_name
-            : null;
-        await this.prisma.userProfile.upsert({
+        const firstName = typeof identity.metadata?.first_name === 'string' ? identity.metadata.first_name : null;
+        const lastName = typeof identity.metadata?.last_name === 'string' ? identity.metadata.last_name : null;
+        const profile = await this.prisma.userProfile.upsert({
             where: { userId: user.id },
             create: { userId: user.id, firstName, lastName },
             update: {},
+            select: { firstName: true },
         });
-        return user;
+        return { ...user, firstName: profile.firstName };
     }
 };
 UsersService = __decorate([

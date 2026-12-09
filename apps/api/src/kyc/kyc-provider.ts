@@ -18,8 +18,5 @@ export interface KycProvider {
   readonly name: string;
   widgetConfig(): KycWidgetConfig | null;
   verify(referenceId: string): Promise<ProviderOutcome>;
-  verifyWebhook(
-    rawBody: Buffer,
-    signature: string | undefined,
-  ): ProviderWebhook;
+  verifyWebhook(rawBody: Buffer, signature: string | undefined): ProviderWebhook;
 }

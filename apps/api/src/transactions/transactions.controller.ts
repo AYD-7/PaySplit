@@ -34,14 +34,8 @@ export class TransactionsController {
     @Query('search') search?: string,
   ) {
     if (page < 1 || limit < 1 || limit > 100)
-      throw new BadRequestException(
-        'page must be positive and limit must be between 1 and 100',
-      );
-    const allowed = [
-      'SALARY_RECEIPT',
-      'WALLET_ALLOCATION',
-      'BENEFICIARY_TRANSFER',
-    ];
+      throw new BadRequestException('page must be positive and limit must be between 1 and 100');
+    const allowed = ['SALARY_RECEIPT', 'WALLET_ALLOCATION', 'BENEFICIARY_TRANSFER'];
     if (type && !allowed.includes(type))
       throw new BadRequestException('Unsupported transaction type');
     return this.transactions.list(user.id, {
@@ -53,10 +47,7 @@ export class TransactionsController {
     });
   }
 
-  @Get(':id') get(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  @Get(':id') get(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.transactions.get(user.id, id);
   }
   @Post(':receiptId/run-now') runNow(

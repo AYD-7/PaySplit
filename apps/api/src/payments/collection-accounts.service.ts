@@ -1,18 +1,8 @@
-import {
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
-import {
-  CollectionAccountStatus,
-  LedgerAccountType,
-} from '../../generated/prisma/enums.js';
+import { CollectionAccountStatus, LedgerAccountType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import {
-  decryptPayoutAccount,
-  encryptPayoutAccount,
-} from '../beneficiaries/payout-crypto.js';
+import { decryptPayoutAccount, encryptPayoutAccount } from '../beneficiaries/payout-crypto.js';
 import {
   PaystackClient,
   PaystackHttpError,
@@ -46,30 +36,23 @@ export class CollectionAccountsService {
       status: item.status,
       accountName: item.accountName,
       accountNumber:
-        item.status === CollectionAccountStatus.ACTIVE &&
-        item.accountNumberCiphertext
+        item.status === CollectionAccountStatus.ACTIVE && item.accountNumberCiphertext
           ? decryptPayoutAccount(item.accountNumberCiphertext)
           : null,
-      accountNumberMasked: item.accountNumberLast4
-        ? `•••• ${item.accountNumberLast4}`
-        : null,
+      accountNumberMasked: item.accountNumberLast4 ? `•••• ${item.accountNumberLast4}` : null,
       bankName: item.bankName,
       currency: item.currency,
       provider: item.provider,
     };
   }
 
-  async provision(
-    userId: string,
-    input: { firstName: string; lastName: string; phone: string },
-  ) {
+  async provision(userId: string, input: { firstName: string; lastName: string; phone: string }) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, email: true, profile: true, collectionAccount: true },
     });
     if (!user) throw new NotFoundException('User not found');
-    if (user.collectionAccount?.status === CollectionAccountStatus.ACTIVE)
-      return this.get(userId);
+    if (user.collectionAccount?.status === CollectionAccountStatus.ACTIVE) return this.get(userId);
     await this.prisma.userProfile.upsert({
       where: { userId },
       create: {
@@ -120,14 +103,11 @@ export class CollectionAccountsService {
     let customerCode = account.providerCustomerCode;
     try {
       if (!customerCode) {
-        let customer: Awaited<
-          ReturnType<PaystackClient['fetchCustomerByEmail']>
-        > | null = null;
+        let customer: Awaited<ReturnType<PaystackClient['fetchCustomerByEmail']>> | null = null;
         try {
           customer = await this.paystack.fetchCustomerByEmail(user.email);
         } catch (error) {
-          if (!(error instanceof PaystackHttpError && error.statusCode === 404))
-            throw error;
+          if (!(error instanceof PaystackHttpError && error.statusCode === 404)) throw error;
         }
         customer ??= await this.paystack.createCustomer({
           email: user.email,
@@ -215,9 +195,7 @@ export class CollectionAccountsService {
         data: { status: CollectionAccountStatus.PENDING },
       });
     if (dva.currency !== 'NGN' || !/^\d{10}$/.test(dva.account_number))
-      throw new ServiceUnavailableException(
-        'Paystack returned an unsupported test account',
-      );
+      throw new ServiceUnavailableException('Paystack returned an unsupported test account');
     return tx.collectionAccount.update({
       where: { id: accountId },
       data: {
@@ -235,9 +213,7 @@ export class CollectionAccountsService {
 
   private async activate(id: string, dva: PaystackDedicatedAccount) {
     if (dva.currency !== 'NGN' || !/^\d{10}$/.test(dva.account_number))
-      throw new ServiceUnavailableException(
-        'Paystack returned an unsupported test account',
-      );
+      throw new ServiceUnavailableException('Paystack returned an unsupported test account');
     await this.prisma.collectionAccount.update({
       where: { id },
       data: {

@@ -1,20 +1,9 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, type AuthenticatedUser } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import {
-  createBeneficiarySchema,
-  type CreateBeneficiaryInput,
-} from './beneficiary.schemas.js';
+import { createBeneficiarySchema, type CreateBeneficiaryInput } from './beneficiary.schemas.js';
 import { BeneficiariesService } from './beneficiaries.service.js';
 @ApiTags('Beneficiaries')
 @ApiBearerAuth()
@@ -37,10 +26,7 @@ export class BeneficiariesController {
   ) {
     return this.service.create(user.id, body);
   }
-  @Delete(':id') archive(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  @Delete(':id') archive(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.service.archive(user.id, id);
   }
 }

@@ -1,4 +1,14 @@
-export type User = { id: string; email: string; role: string };
+export type User = { id: string; email: string; role: string; firstName?: string | null };
+export type DashboardSummary = {
+  currencies: {
+    currency: string;
+    totalReceivedMinor: string;
+    receiptCount: number;
+    months: { month: string; receivedMinor: string }[];
+  }[];
+  latestConfirmedAt: string | null;
+};
+export type Notification = { id: string; title: string; body: string; createdAt: string };
 export type Wallet = {
   id: string;
   name: string;

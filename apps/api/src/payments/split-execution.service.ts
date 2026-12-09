@@ -19,16 +19,9 @@ import {
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LedgerService } from '../ledger/ledger.service.js';
-import {
-  calculateSplit,
-  type AllocationRule,
-} from '../split-engine/split-calculator.js';
+import { calculateSplit, type AllocationRule } from '../split-engine/split-calculator.js';
 import { decryptPayoutAccount } from '../beneficiaries/payout-crypto.js';
-import {
-  PaystackClient,
-  PaystackHttpError,
-  type PaystackTransfer,
-} from './paystack.client.js';
+import { PaystackClient, PaystackHttpError, type PaystackTransfer } from './paystack.client.js';
 
 const PROVIDER_BALANCE_ID = 'sys_paystack_test_ngn';
 type VerifiedSalary = {
@@ -50,10 +43,7 @@ export class SplitExecutionService {
     private readonly paystack: PaystackClient,
   ) {}
 
-  async recordVerifiedSalary(
-    tx: Prisma.TransactionClient,
-    input: VerifiedSalary,
-  ): Promise<string> {
+  async recordVerifiedSalary(tx: Prisma.TransactionClient, input: VerifiedSalary): Promise<string> {
     // Receipt, execution, and ledger uniqueness constraints form the final duplicate barrier.
     const prior = await tx.salaryReceipt.findFirst({
       where: {
@@ -72,9 +62,7 @@ export class SplitExecutionService {
       include: { ledgerAccount: true },
     });
     if (!account?.ledgerAccount)
-      throw new ConflictException(
-        'Collection account is not ready for salary processing',
-      );
+      throw new ConflictException('Collection account is not ready for salary processing');
     const providerBalance = await tx.ledgerAccount.upsert({
       where: { id: PROVIDER_BALANCE_ID },
       create: {
@@ -178,8 +166,7 @@ export class SplitExecutionService {
           collectionAccount: { include: { ledgerAccount: true } },
         },
       });
-      if (!receipt)
-        throw new NotFoundException('Confirmed salary receipt not found');
+      if (!receipt) throw new NotFoundException('Confirmed salary receipt not found');
       const latestKyc = await tx.kYCVerification.findFirst({
         where: { userId },
         orderBy: { createdAt: 'desc' },
@@ -203,15 +190,11 @@ export class SplitExecutionService {
               completedAt: new Date(),
             },
           });
-        if (execution.status === SplitExecutionStatus.BLOCKED)
-          return execution.id;
-        throw new ForbiddenException(
-          'KYC approval is required before financial execution',
-        );
+        if (execution.status === SplitExecutionStatus.BLOCKED) return execution.id;
+        throw new ForbiddenException('KYC approval is required before financial execution');
       }
       if (execution && execution.status !== SplitExecutionStatus.BLOCKED) {
-        if (execution.status === SplitExecutionStatus.PROCESSING)
-          return execution.id;
+        if (execution.status === SplitExecutionStatus.PROCESSING) return execution.id;
         throw new ConflictException(
           'This confirmed salary has already been processed and cannot be run again',
         );
@@ -270,9 +253,7 @@ export class SplitExecutionService {
     });
     if (!transfer) throw new NotFoundException('Transfer not found');
     if (!transfer.providerReference)
-      throw new ConflictException(
-        'Transfer has no provider reference to reconcile',
-      );
+      throw new ConflictException('Transfer has no provider reference to reconcile');
     if (
       transfer.status !== TransferStatus.PROCESSING &&
       transfer.status !== TransferStatus.REQUIRES_RECONCILIATION
@@ -295,16 +276,8 @@ export class SplitExecutionService {
       throw new ConflictException(
         'Paystack transfer verification did not match the recorded transfer',
       );
-    if (
-      result.status === 'success' ||
-      result.status === 'failed' ||
-      result.status === 'reversed'
-    )
-      await this.applyTransferStatus(
-        transfer.providerReference,
-        result.status,
-        result,
-      );
+    if (result.status === 'success' || result.status === 'failed' || result.status === 'reversed')
+      await this.applyTransferStatus(transfer.providerReference, result.status, result);
     else await this.markReconciliationRequired(transfer.id);
     return this.prisma.transfer.findUnique({
       where: { id: transfer.id },
@@ -319,12 +292,7 @@ export class SplitExecutionService {
     transaction?: Prisma.TransactionClient,
   ) {
     if (transaction)
-      return this.applyTransferStatusInTransaction(
-        transaction,
-        reference,
-        status,
-        provider,
-      );
+      return this.applyTransferStatusInTransaction(transaction, reference, status, provider);
     return this.prisma.$transaction((tx) =>
       this.applyTransferStatusInTransaction(tx, reference, status, provider),
     );
@@ -339,8 +307,7 @@ export class SplitExecutionService {
     const locked = await tx.$queryRaw<
       Array<{ id: string }>
     >`SELECT "id" FROM "Transfer" WHERE "providerReference"=${reference} FOR UPDATE`;
-    if (!locked.length)
-      throw new NotFoundException('Transfer reference is unknown');
+    if (!locked.length) throw new NotFoundException('Transfer reference is unknown');
     const transfer = await tx.transfer.findUnique({
       where: { providerReference: reference },
       include: {
@@ -357,9 +324,7 @@ export class SplitExecutionService {
       provider.amount !== Number(transfer.payment.amountMinor) ||
       provider.currency !== transfer.payment.currency
     )
-      throw new ConflictException(
-        'Transfer webhook does not match the recorded payment',
-      );
+      throw new ConflictException('Transfer webhook does not match the recorded payment');
     if (
       (transfer.status === TransferStatus.SUCCEEDED && status === 'success') ||
       (transfer.status === TransferStatus.FAILED && status === 'failed') ||
@@ -367,24 +332,15 @@ export class SplitExecutionService {
     )
       return transfer;
     if (transfer.status === TransferStatus.SUCCEEDED && status !== 'reversed')
-      throw new ConflictException(
-        'A successful transfer can only transition to reversed',
-      );
-    if (
-      transfer.status === TransferStatus.FAILED ||
-      transfer.status === TransferStatus.REVERSED
-    )
-      throw new ConflictException(
-        'Terminal transfer status cannot be downgraded',
-      );
+      throw new ConflictException('A successful transfer can only transition to reversed');
+    if (transfer.status === TransferStatus.FAILED || transfer.status === TransferStatus.REVERSED)
+      throw new ConflictException('Terminal transfer status cannot be downgraded');
     if (
       transfer.status !== TransferStatus.PROCESSING &&
       transfer.status !== TransferStatus.REQUIRES_RECONCILIATION &&
       transfer.status !== TransferStatus.SUCCEEDED
     )
-      throw new ConflictException(
-        'Transfer status transition requires reconciliation',
-      );
+      throw new ConflictException('Transfer status transition requires reconciliation');
     const providerBalance = await tx.ledgerAccount.upsert({
       where: { id: PROVIDER_BALANCE_ID },
       create: {
@@ -400,9 +356,7 @@ export class SplitExecutionService {
     if (status === 'success') {
       if (transfer.status === TransferStatus.SUCCEEDED) return transfer;
       if (!transfer.beneficiary.ledgerAccount)
-        throw new ConflictException(
-          'Beneficiary clearing ledger account is missing',
-        );
+        throw new ConflictException('Beneficiary clearing ledger account is missing');
       settlement = await this.ledger.postInTransaction(tx, {
         reference: `transfer:settle:${transfer.id}`,
         idempotencyKey: `transfer:settle:${transfer.id}`,
@@ -587,9 +541,7 @@ export class SplitExecutionService {
     });
     const eligible = (rule: (typeof rules)[number]) =>
       rule.wallet
-        ? !rule.wallet.isArchived &&
-          rule.wallet.currency === 'NGN' &&
-          !!rule.wallet.ledgerAccount
+        ? !rule.wallet.isArchived && rule.wallet.currency === 'NGN' && !!rule.wallet.ledgerAccount
         : !!rule.beneficiary &&
           !rule.beneficiary.isArchived &&
           rule.beneficiary.currency === 'NGN' &&
@@ -615,8 +567,7 @@ export class SplitExecutionService {
         ? SplitDestinationType.WALLET
         : SplitDestinationType.BENEFICIARY;
       const destinationId = rule.walletId ?? rule.beneficiaryId!;
-      const destinationName =
-        rule.wallet?.name ?? rule.beneficiary?.name ?? rule.name;
+      const destinationName = rule.wallet?.name ?? rule.beneficiary?.name ?? rule.name;
       if (!item || item.status === 'SKIPPED') {
         skipped = true;
         const requestedMinor =
@@ -771,9 +722,7 @@ export class SplitExecutionService {
       if (!recipientCode) {
         const recipient = await this.paystack.createTransferRecipient({
           name: transfer.beneficiary.accountName ?? transfer.beneficiary.name,
-          accountNumber: decryptPayoutAccount(
-            transfer.beneficiary.accountNumberCiphertext!,
-          ),
+          accountNumber: decryptPayoutAccount(transfer.beneficiary.accountNumberCiphertext!),
           bankCode: transfer.beneficiary.bankCode!,
           currency: transfer.beneficiary.currency,
         });
@@ -801,19 +750,13 @@ export class SplitExecutionService {
         result.currency !== transfer.payment.currency ||
         result.domain !== 'test'
       )
-        throw new Error(
-          'Paystack accepted transfer with mismatched test details',
-        );
+        throw new Error('Paystack accepted transfer with mismatched test details');
       await this.prisma.transfer.update({
         where: { id },
         data: { providerTransferId: result.transfer_code ?? String(result.id) },
       });
     } catch (error) {
-      if (
-        error instanceof PaystackHttpError &&
-        error.statusCode >= 400 &&
-        error.statusCode < 500
-      ) {
+      if (error instanceof PaystackHttpError && error.statusCode >= 400 && error.statusCode < 500) {
         await this.recordRejectedTransfer(id, error.statusCode);
         return;
       }
@@ -827,10 +770,7 @@ export class SplitExecutionService {
         where: {
           id,
           status: {
-            in: [
-              TransferStatus.PROCESSING,
-              TransferStatus.REQUIRES_RECONCILIATION,
-            ],
+            in: [TransferStatus.PROCESSING, TransferStatus.REQUIRES_RECONCILIATION],
           },
         },
         data: {
@@ -876,9 +816,7 @@ export class SplitExecutionService {
     amount: bigint,
   ) {
     if (!transfer.beneficiary.ledgerAccount)
-      throw new ConflictException(
-        'Beneficiary clearing ledger account is missing',
-      );
+      throw new ConflictException('Beneficiary clearing ledger account is missing');
     const collection = await tx.collectionAccount.findFirst({
       where: { userId: transfer.splitExecution!.userId },
       include: { ledgerAccount: true },
@@ -960,10 +898,7 @@ export class SplitExecutionService {
     });
   }
 
-  private async finalizeExecutionIfReady(
-    tx: Prisma.TransactionClient,
-    id: string,
-  ) {
+  private async finalizeExecutionIfReady(tx: Prisma.TransactionClient, id: string) {
     const allocations = await tx.splitAllocation.findMany({
       where: { splitExecutionId: id },
       select: { status: true },
@@ -984,9 +919,7 @@ export class SplitExecutionService {
     await tx.splitExecution.update({
       where: { id },
       data: {
-        status: partial
-          ? SplitExecutionStatus.PARTIALLY_COMPLETED
-          : SplitExecutionStatus.COMPLETED,
+        status: partial ? SplitExecutionStatus.PARTIALLY_COMPLETED : SplitExecutionStatus.COMPLETED,
         completedAt: new Date(),
       },
     });

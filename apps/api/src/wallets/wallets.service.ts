@@ -35,9 +35,7 @@ export class WalletsService {
       include: { ledgerAccount: true },
       orderBy: { createdAt: 'desc' },
     });
-    const ids = wallets
-      .map((x) => x.ledgerAccountId)
-      .filter((x): x is string => !!x);
+    const ids = wallets.map((x) => x.ledgerAccountId).filter((x): x is string => !!x);
     const grouped = ids.length
       ? await this.prisma.ledgerEntry.groupBy({
           by: ['ledgerAccountId', 'direction'],
@@ -50,8 +48,7 @@ export class WalletsService {
       const amount = row._sum.amountMinor ?? 0n;
       balances.set(
         row.ledgerAccountId,
-        (balances.get(row.ledgerAccountId) ?? 0n) +
-          (row.direction === 'CREDIT' ? amount : -amount),
+        (balances.get(row.ledgerAccountId) ?? 0n) + (row.direction === 'CREDIT' ? amount : -amount),
       );
     }
     return wallets.map((wallet) =>
@@ -74,9 +71,7 @@ export class WalletsService {
     const balance = grouped.reduce(
       (sum, row) =>
         sum +
-        (row.direction === 'CREDIT'
-          ? (row._sum.amountMinor ?? 0n)
-          : -(row._sum.amountMinor ?? 0n)),
+        (row.direction === 'CREDIT' ? (row._sum.amountMinor ?? 0n) : -(row._sum.amountMinor ?? 0n)),
       0n,
     );
     return this.present(wallet, balance);
@@ -100,10 +95,7 @@ export class WalletsService {
         },
       });
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2025'
-      )
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025')
         throw new NotFoundException('Wallet not found');
       throw error;
     }

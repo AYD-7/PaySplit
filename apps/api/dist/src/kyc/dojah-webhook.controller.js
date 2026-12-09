@@ -10,7 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Controller, HttpCode, Post, Req, ServiceUnavailableException, } from '@nestjs/common';
+import { Controller, HttpCode, Post, Req, ServiceUnavailableException } from '@nestjs/common';
 import { ApiExcludeEndpoint } from '@nestjs/swagger';
 import { KycService } from './kyc.service.js';
 let DojahWebhookController = class DojahWebhookController {

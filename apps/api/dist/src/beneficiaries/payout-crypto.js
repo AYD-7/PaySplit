@@ -10,10 +10,7 @@ function keyBytes() {
 export function encryptPayoutAccount(accountNumber) {
     const iv = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', keyBytes(), iv);
-    const encrypted = Buffer.concat([
-        cipher.update(accountNumber, 'utf8'),
-        cipher.final(),
-    ]);
+    const encrypted = Buffer.concat([cipher.update(accountNumber, 'utf8'), cipher.final()]);
     return [
         'v1',
         iv.toString('base64url'),

@@ -10,6 +10,10 @@ declare const submissionSchema: z.ZodObject<{
         DRIVERS_LICENSE: "DRIVERS_LICENSE";
     }>;
 }, z.core.$strip>;
+declare const profileBasicsSchema: z.ZodObject<{
+    country: z.ZodLiteral<"NG">;
+    phone: z.ZodString;
+}, z.core.$strip>;
 export declare class KycController {
     private readonly service;
     constructor(service: KycService);
@@ -35,6 +39,14 @@ export declare class KycController {
         startedAt: null;
         completedAt: null;
         updatedAt: null;
+    }>;
+    profile(user: AuthenticatedUser): Promise<{
+        phone: string | null;
+        country: string;
+    }>;
+    saveProfile(user: AuthenticatedUser, body: z.infer<typeof profileBasicsSchema>): Promise<{
+        phone: string | null;
+        country: string;
     }>;
     submit(user: AuthenticatedUser, body: z.infer<typeof submissionSchema>): Promise<{
         id: string;

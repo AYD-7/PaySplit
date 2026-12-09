@@ -6,6 +6,16 @@ Updated 9 December 2026.
 
 - Next.js web app for sign-in, registration, recovery, Wallets, Beneficiaries, split rules, KYC
   status, dashboard, and financial transaction history/details.
+- Screenshot-driven dashboard with ledger-backed Wallet balances, confirmed salary receipt trends,
+  collection-account setup, notifications, split-rule status, and recent transaction details.
+- Authenticated `GET /dashboard/summary` endpoint that aggregates confirmed salary receipts by
+  currency and month using integer minor units. No schema migration was needed.
+- Screenshot-based registration and email-code verification, resend cooldown, Supabase confirmation
+  callback handling, and a welcome step populated from `/auth/me` and `/kyc/status`.
+- Multi-step KYC onboarding with persisted profile basics, identity-region and document-type
+  selection, Dojah-hosted verification, and an approval modal gated by backend status.
+- API authentication rejects identities without a Supabase email-confirmation timestamp; email
+  verification remains separate from the server-enforced KYC financial eligibility gate.
 - NestJS API with Supabase bearer-token verification and owner-scoped product and transaction
   routes.
 - Prisma 7 PostgreSQL schema for users, destinations, KYC attempts, collection accounts, payments,
@@ -29,6 +39,27 @@ test), API and web lint, API and web production builds, Prisma validation, and c
 The full financial-flow test uses an in-memory database fixture and mocked provider calls; it does
 not establish a real provider integration or a database-backed HTTP flow. The web workspace has no
 standalone frontend test suite.
+
+Registration verification passed: web lint and production build; API lint and production build; API
+tests (29 tests across 9 files), including checks that unconfirmed email identities are rejected.
+There is no frontend component or browser test suite. The flow uses Supabase Auth and requires
+Supabase custom SMTP configuration to deliver emails. Resend SMTP setup instructions are in
+[authentication documentation](authentication.md). No browser viewport, email-delivery, or real
+Supabase callback round-trip test was run.
+
+Dashboard screenshot implementation verification passed: web TypeScript check, web lint, web
+production build, API lint/build, all API unit tests (32 tests across 10 files), and the API e2e
+starter (1 test). The dashboard summary service test covers integer-minor-unit aggregation and
+zero-filled months. No database migration was added. Desktop/mobile browser screenshot review could
+not be completed because Windows browser automation could not establish the current Chrome URL;
+visual comparison remains outstanding.
+
+KYC screen update verification passed: web and API lint, web and API production builds, and API
+tests (30 tests across 9 files). The new profile endpoint uses existing `UserProfile` fields; no
+migration was added. The Figma screens were implemented in code, but no browser screenshot
+comparison or responsive viewport test was completed. Dojah remains unconfigured, so ID capture,
+liveness, and provider approval are only available through the hosted provider flow after sandbox
+setup.
 
 On 9 December 2026, read-only checks against the configured assessment database showed the initial,
 encryption, and salary-execution migrations recorded as finished.

@@ -81,3 +81,35 @@ authorize a financial operation.
   environment. No host deployment configuration is committed.
 - Email delivery, automated scheduled reconciliation, statements, and administrative APIs are not
   implemented.
+
+## Frontend feature organisation
+
+The Next.js App Router files under `apps/web/src/app` own route URLs and compose feature screens.
+Feature implementations live under `apps/web/src/features/<feature>`:
+
+- `components/` contains page sections and feature forms.
+- `hooks/` contains React Query reads and mutations, including cache invalidation.
+- `schemas/` contains client form validation and its inferred TypeScript types.
+- `services/` contains the authenticated HTTP calls and API payload mapping.
+- Feature `types.ts` files and `utils/` hold data contracts and focused conversions.
+
+For example, the Wallet route mounts `WalletForm`; its Zod schema is in `features/wallets/schemas`,
+and its API request plus minor-unit conversion are in `features/wallets/services`. The transaction
+routes mount history/detail screens, which use feature hooks and services. Dashboard sections are
+composed from independent account, KYC, Wallet, Beneficiary, split-rule and activity components.
+This keeps route discovery in `app/` while business-specific UI and data handling stay together by
+feature.
+
+Interactive feature components declare the client boundary because they use React state, event
+handlers or TanStack Query. The API remains authoritative for authentication, KYC decisions,
+financial execution and validation; moving a request into a frontend service does not make its
+result trusted.
+
+## Frontend styling and UI primitives
+
+The web app uses Tailwind CSS v4 utilities in JSX. `apps/web/src/app/globals.css` is limited to the
+Tailwind import and semantic theme tokens; layout and component styling lives alongside the markup.
+Reusable Button, Input, Label, Card and FieldGroup primitives live in `apps/web/src/components/ui`.
+They use the existing `class-variance-authority`, `clsx` and `tailwind-merge` dependencies, and
+`apps/web/components.json` maps the app's Tailwind v4 theme and import aliases for shadcn/ui
+tooling.

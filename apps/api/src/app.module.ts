@@ -14,6 +14,7 @@ import { PaymentsModule } from './payments/payments.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -35,6 +36,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     TransactionsModule,
     KycModule,
     NotificationsModule,
+    DashboardModule,
     HealthModule,
   ],
   controllers: [AppController],

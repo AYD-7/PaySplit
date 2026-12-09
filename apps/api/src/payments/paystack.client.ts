@@ -15,9 +15,7 @@ export class PaystackClient {
   private secretKey(): string {
     const key = process.env.PAYSTACK_SECRET_KEY;
     if (process.env.PAYSTACK_MODE !== 'test' || !key?.startsWith('sk_test_'))
-      throw new ServiceUnavailableException(
-        'Paystack test mode is not configured',
-      );
+      throw new ServiceUnavailableException('Paystack test mode is not configured');
     return key;
   }
 
@@ -42,23 +40,13 @@ export class PaystackClient {
         'Paystack request outcome is uncertain; reconcile before retrying a transfer',
       );
     }
-    const payload = (await response
-      .json()
-      .catch(() => null)) as PaystackResponse<T> | null;
+    const payload = (await response.json().catch(() => null)) as PaystackResponse<T> | null;
     if (!response.ok || !payload?.status || payload.data === undefined)
-      throw new PaystackHttpError(
-        response.status,
-        payload?.message ?? 'Paystack request failed',
-      );
+      throw new PaystackHttpError(response.status, payload?.message ?? 'Paystack request failed');
     return payload.data;
   }
 
-  createCustomer(input: {
-    email: string;
-    firstName: string;
-    lastName: string;
-    phone: string;
-  }) {
+  createCustomer(input: { email: string; firstName: string; lastName: string; phone: string }) {
     return this.request<{ id: number; customer_code: string }>('/customer', {
       method: 'POST',
       body: {
@@ -115,10 +103,7 @@ export class PaystackClient {
     reference: string;
     reason: string;
   }) {
-    if (
-      input.amountMinor <= BigInt(0) ||
-      input.amountMinor > BigInt(Number.MAX_SAFE_INTEGER)
-    )
+    if (input.amountMinor <= BigInt(0) || input.amountMinor > BigInt(Number.MAX_SAFE_INTEGER))
       throw new UnprocessableEntityException(
         'Transfer amount must be a positive safe integer in minor units',
       );
@@ -138,9 +123,7 @@ export class PaystackClient {
     });
   }
   verifyTransfer(reference: string) {
-    return this.request<PaystackTransfer>(
-      `/transfer/verify/${encodeURIComponent(reference)}`,
-    );
+    return this.request<PaystackTransfer>(`/transfer/verify/${encodeURIComponent(reference)}`);
   }
 }
 

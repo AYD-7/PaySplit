@@ -11,9 +11,9 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException, S
 import { KycStatus, LedgerAccountType, LedgerDirection, PaymentKind, PaymentStatus, SplitAllocationStatus, SplitDestinationType, SplitExecutionStatus, TransferStatus, } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LedgerService } from '../ledger/ledger.service.js';
-import { calculateSplit, } from '../split-engine/split-calculator.js';
+import { calculateSplit } from '../split-engine/split-calculator.js';
 import { decryptPayoutAccount } from '../beneficiaries/payout-crypto.js';
-import { PaystackClient, PaystackHttpError, } from './paystack.client.js';
+import { PaystackClient, PaystackHttpError } from './paystack.client.js';
 const PROVIDER_BALANCE_ID = 'sys_paystack_test_ngn';
 let SplitExecutionService = class SplitExecutionService {
     prisma;
@@ -233,9 +233,7 @@ let SplitExecutionService = class SplitExecutionService {
             result.amount !== Number(transfer.payment.amountMinor) ||
             result.currency !== transfer.payment.currency)
             throw new ConflictException('Paystack transfer verification did not match the recorded transfer');
-        if (result.status === 'success' ||
-            result.status === 'failed' ||
-            result.status === 'reversed')
+        if (result.status === 'success' || result.status === 'failed' || result.status === 'reversed')
             await this.applyTransferStatus(transfer.providerReference, result.status, result);
         else
             await this.markReconciliationRequired(transfer.id);
@@ -275,8 +273,7 @@ let SplitExecutionService = class SplitExecutionService {
             return transfer;
         if (transfer.status === TransferStatus.SUCCEEDED && status !== 'reversed')
             throw new ConflictException('A successful transfer can only transition to reversed');
-        if (transfer.status === TransferStatus.FAILED ||
-            transfer.status === TransferStatus.REVERSED)
+        if (transfer.status === TransferStatus.FAILED || transfer.status === TransferStatus.REVERSED)
             throw new ConflictException('Terminal transfer status cannot be downgraded');
         if (transfer.status !== TransferStatus.PROCESSING &&
             transfer.status !== TransferStatus.REQUIRES_RECONCILIATION &&
@@ -465,9 +462,7 @@ let SplitExecutionService = class SplitExecutionService {
             orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
         });
         const eligible = (rule) => rule.wallet
-            ? !rule.wallet.isArchived &&
-                rule.wallet.currency === 'NGN' &&
-                !!rule.wallet.ledgerAccount
+            ? !rule.wallet.isArchived && rule.wallet.currency === 'NGN' && !!rule.wallet.ledgerAccount
             : !!rule.beneficiary &&
                 !rule.beneficiary.isArchived &&
                 rule.beneficiary.currency === 'NGN' &&
@@ -679,9 +674,7 @@ let SplitExecutionService = class SplitExecutionService {
             });
         }
         catch (error) {
-            if (error instanceof PaystackHttpError &&
-                error.statusCode >= 400 &&
-                error.statusCode < 500) {
+            if (error instanceof PaystackHttpError && error.statusCode >= 400 && error.statusCode < 500) {
                 await this.recordRejectedTransfer(id, error.statusCode);
                 return;
             }
@@ -694,10 +687,7 @@ let SplitExecutionService = class SplitExecutionService {
                 where: {
                     id,
                     status: {
-                        in: [
-                            TransferStatus.PROCESSING,
-                            TransferStatus.REQUIRES_RECONCILIATION,
-                        ],
+                        in: [TransferStatus.PROCESSING, TransferStatus.REQUIRES_RECONCILIATION],
                     },
                 },
                 data: {
@@ -818,9 +808,7 @@ let SplitExecutionService = class SplitExecutionService {
         await tx.splitExecution.update({
             where: { id },
             data: {
-                status: partial
-                    ? SplitExecutionStatus.PARTIALLY_COMPLETED
-                    : SplitExecutionStatus.COMPLETED,
+                status: partial ? SplitExecutionStatus.PARTIALLY_COMPLETED : SplitExecutionStatus.COMPLETED,
                 completedAt: new Date(),
             },
         });

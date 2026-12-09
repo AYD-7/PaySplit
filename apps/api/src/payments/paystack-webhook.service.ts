@@ -37,18 +37,10 @@ export class PaystackWebhookService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  async handle(
-    rawBody: Buffer,
-    signature: { modern?: string; legacy?: string },
-  ) {
+  async handle(rawBody: Buffer, signature: { modern?: string; legacy?: string }) {
     const secretKey = process.env.PAYSTACK_SECRET_KEY;
-    if (
-      process.env.PAYSTACK_MODE !== 'test' ||
-      !secretKey?.startsWith('sk_test_')
-    )
-      throw new ServiceUnavailableException(
-        'Paystack test webhook verification is not configured',
-      );
+    if (process.env.PAYSTACK_MODE !== 'test' || !secretKey?.startsWith('sk_test_'))
+      throw new ServiceUnavailableException('Paystack test webhook verification is not configured');
     if (
       !verifyPaystackSignature(rawBody, signature, {
         webhookSecret: process.env.PAYSTACK_WEBHOOK_SECRET,
@@ -62,11 +54,7 @@ export class PaystackWebhookService {
     } catch {
       throw new BadRequestException('Webhook body must be valid JSON');
     }
-    if (
-      typeof event.event !== 'string' ||
-      !event.data ||
-      typeof event.data !== 'object'
-    )
+    if (typeof event.event !== 'string' || !event.data || typeof event.data !== 'object')
       throw new BadRequestException('Webhook event is malformed');
     const data = event.data;
     const providerEventId = this.eventId(event.event, data, rawBody);
@@ -75,9 +63,7 @@ export class PaystackWebhookService {
       providerEventId,
       reference: this.stringFrom(data.reference),
       amount:
-        typeof data.amount === 'number' && Number.isSafeInteger(data.amount)
-          ? data.amount
-          : null,
+        typeof data.amount === 'number' && Number.isSafeInteger(data.amount) ? data.amount : null,
       currency: this.stringFrom(data.currency),
       providerDataId: this.providerId(data.id),
     };
@@ -85,30 +71,20 @@ export class PaystackWebhookService {
     let salary: IncomingSalary | null = null;
     let assignment: {
       accountId: string;
-      dva: Awaited<
-        ReturnType<PaystackClient['fetchCustomer']>
-      >['dedicated_account'];
+      dva: Awaited<ReturnType<PaystackClient['fetchCustomer']>>['dedicated_account'];
     } | null = null;
     let transferStatus: 'success' | 'failed' | 'reversed' | null = null;
     // Provider verification happens before the database transaction so network latency holds no DB locks.
-    if (event.event === 'charge.success')
-      salary = await this.verifySalary(data, providerEventId);
+    if (event.event === 'charge.success') salary = await this.verifySalary(data, providerEventId);
     else if (
       event.event === 'dedicatedaccount.assign.success' ||
       event.event === 'dedicatedaccount.assign.failed'
     ) {
       const customer =
         this.stringFrom(data.customer_code) ??
-        this.stringFrom(
-          (data.customer as Record<string, unknown> | undefined)?.customer_code,
-        );
+        this.stringFrom((data.customer as Record<string, unknown> | undefined)?.customer_code);
       if (!customer)
-        return this.recordIgnored(
-          event.event,
-          providerEventId,
-          sanitized,
-          'MISSING_CUSTOMER_CODE',
-        );
+        return this.recordIgnored(event.event, providerEventId, sanitized, 'MISSING_CUSTOMER_CODE');
       const fetched = await this.collectionAccounts.assignmentData(customer);
       if (!fetched)
         return this.recordIgnored(
@@ -121,16 +97,9 @@ export class PaystackWebhookService {
     } else if (event.event === 'transfer.success') transferStatus = 'success';
     else if (event.event === 'transfer.failed') transferStatus = 'failed';
     else if (event.event === 'transfer.reversed') transferStatus = 'reversed';
-    else
-      return this.recordIgnored(
-        event.event,
-        providerEventId,
-        sanitized,
-        'UNSUPPORTED_EVENT',
-      );
+    else return this.recordIgnored(event.event, providerEventId, sanitized, 'UNSUPPORTED_EVENT');
 
-    const reference =
-      typeof data.reference === 'string' ? data.reference : null;
+    const reference = typeof data.reference === 'string' ? data.reference : null;
     let verifiedTransfer: PaystackTransfer | null = null;
     if (transferStatus) {
       if (!reference)
@@ -155,10 +124,7 @@ export class PaystackWebhookService {
           'TRANSFER_STATUS_MISMATCH',
         );
       verifiedTransfer = {
-        id:
-          typeof data.id === 'number' && Number.isSafeInteger(data.id)
-            ? data.id
-            : 0,
+        id: typeof data.id === 'number' && Number.isSafeInteger(data.id) ? data.id : 0,
         reference,
         status: transferStatus,
         amount: typeof data.amount === 'number' ? data.amount : Number.NaN,
@@ -189,9 +155,7 @@ export class PaystackWebhookService {
             },
           });
           if (!account)
-            throw new Error(
-              'Collection account changed while salary webhook was being processed',
-            );
+            throw new Error('Collection account changed while salary webhook was being processed');
           const latestKyc = await tx.kYCVerification.findFirst({
             where: { userId: salary.userId },
             orderBy: { createdAt: 'desc' },
@@ -297,10 +261,7 @@ export class PaystackWebhookService {
       }
       return { accepted: true, duplicate: false, ...outcome };
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      )
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
         return { accepted: true, duplicate: true };
       throw error;
     }
@@ -312,17 +273,12 @@ export class PaystackWebhookService {
   ): Promise<IncomingSalary | null> {
     const reference = this.stringFrom(data.reference);
     if (!reference)
-      throw new BadRequestException(
-        'Salary event does not contain a payment reference',
-      );
+      throw new BadRequestException('Salary event does not contain a payment reference');
     const transaction = await this.paystack.verifyTransaction(reference);
     const receiverAccount =
+      this.stringFrom(transaction.authorization?.receiver_bank_account_number) ??
       this.stringFrom(
-        transaction.authorization?.receiver_bank_account_number,
-      ) ??
-      this.stringFrom(
-        (data.authorization as Record<string, unknown> | undefined)
-          ?.receiver_bank_account_number,
+        (data.authorization as Record<string, unknown> | undefined)?.receiver_bank_account_number,
       );
     const accountNumber = receiverAccount?.replace(/\s/g, '');
     const amount = transaction.amount;
@@ -356,18 +312,14 @@ export class PaystackWebhookService {
     const account = candidates.find(
       (candidate) =>
         candidate.accountNumberCiphertext &&
-        decryptPayoutAccount(candidate.accountNumberCiphertext) ===
-          accountNumber,
+        decryptPayoutAccount(candidate.accountNumberCiphertext) === accountNumber,
     );
     if (!account) return null;
     const customerCode = transaction.customer?.customer_code;
-    if (customerCode && account.providerCustomerCode !== customerCode)
-      return null;
+    if (customerCode && account.providerCustomerCode !== customerCode) return null;
     const providerId = String(transaction.id);
     if (!/^\d+$/.test(providerId)) return null;
-    const confirmedAt = transaction.paid_at
-      ? new Date(transaction.paid_at)
-      : new Date();
+    const confirmedAt = transaction.paid_at ? new Date(transaction.paid_at) : new Date();
     if (!Number.isFinite(confirmedAt.getTime())) return null;
     return {
       accountId: account.id,
@@ -400,27 +352,18 @@ export class PaystackWebhookService {
       });
       return { accepted: true, duplicate: false, ignored: true, reason };
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      )
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
         return { accepted: true, duplicate: true };
       throw error;
     }
   }
 
-  private eventId(
-    event: string,
-    data: Record<string, unknown>,
-    rawBody: Buffer,
-  ) {
+  private eventId(event: string, data: Record<string, unknown>, rawBody: Buffer) {
     const id = this.providerId(data.id);
     const reference =
       this.stringFrom(data.reference) ??
       this.stringFrom(data.customer_code) ??
-      this.stringFrom(
-        (data.customer as Record<string, unknown> | undefined)?.customer_code,
-      );
+      this.stringFrom((data.customer as Record<string, unknown> | undefined)?.customer_code);
     return `${event}:${id ?? reference ?? createHash('sha256').update(rawBody).digest('hex')}`.slice(
       0,
       255,
@@ -431,8 +374,7 @@ export class PaystackWebhookService {
     return typeof value === 'string' && value.trim() ? value.trim() : null;
   }
   private providerId(value: unknown) {
-    return typeof value === 'string' ||
-      (typeof value === 'number' && Number.isSafeInteger(value))
+    return typeof value === 'string' || (typeof value === 'number' && Number.isSafeInteger(value))
       ? String(value)
       : null;
   }

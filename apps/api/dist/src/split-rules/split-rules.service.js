@@ -7,7 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { ConflictException, Injectable, NotFoundException, } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 let SplitRulesService = class SplitRulesService {
@@ -50,17 +50,14 @@ let SplitRulesService = class SplitRulesService {
                     percentageBps: input.method === 'PERCENTAGE' ? input.percentageBps : null,
                     priority: input.priority,
                     walletId: input.destinationType === 'WALLET' ? input.destinationId : null,
-                    beneficiaryId: input.destinationType === 'BENEFICIARY'
-                        ? input.destinationId
-                        : null,
+                    beneficiaryId: input.destinationType === 'BENEFICIARY' ? input.destinationId : null,
                 },
                 include: { wallet: true, beneficiary: true },
             });
             return { ...rule, fixedMinor: rule.fixedMinor?.toString() ?? null };
         }
         catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError &&
-                error.code === 'P2002')
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
                 throw new ConflictException('This destination already has a split rule');
             throw error;
         }

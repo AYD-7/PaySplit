@@ -31,9 +31,7 @@ export function verifyPaystackSignature(rawBody, headers, secrets, nowSeconds = 
                     });
             }
         }
-        if (timestamp === undefined ||
-            Math.abs(nowSeconds - timestamp) > 300 ||
-            !candidates.length)
+        if (timestamp === undefined || Math.abs(nowSeconds - timestamp) > 300 || !candidates.length)
             return false;
         const expected = createHmac('sha512', secrets.webhookSecret)
             .update(`${timestamp}.`)
@@ -42,9 +40,7 @@ export function verifyPaystackSignature(rawBody, headers, secrets, nowSeconds = 
         return candidates.some((item) => item.kid.startsWith('whk_') && equalHex(expected, item.signature));
     }
     if (headers.legacy && secrets.secretKey) {
-        const expected = createHmac('sha512', secrets.secretKey)
-            .update(rawBody)
-            .digest();
+        const expected = createHmac('sha512', secrets.secretKey).update(rawBody).digest();
         return equalHex(expected, headers.legacy.trim());
     }
     return false;

@@ -29,9 +29,7 @@ let PaystackClient = class PaystackClient {
         catch {
             throw new ServiceUnavailableException('Paystack request outcome is uncertain; reconcile before retrying a transfer');
         }
-        const payload = (await response
-            .json()
-            .catch(() => null));
+        const payload = (await response.json().catch(() => null));
         if (!response.ok || !payload?.status || payload.data === undefined)
             throw new PaystackHttpError(response.status, payload?.message ?? 'Paystack request failed');
         return payload.data;
@@ -75,8 +73,7 @@ let PaystackClient = class PaystackClient {
         });
     }
     initiateTransfer(input) {
-        if (input.amountMinor <= BigInt(0) ||
-            input.amountMinor > BigInt(Number.MAX_SAFE_INTEGER))
+        if (input.amountMinor <= BigInt(0) || input.amountMinor > BigInt(Number.MAX_SAFE_INTEGER))
             throw new UnprocessableEntityException('Transfer amount must be a positive safe integer in minor units');
         if (!/^[a-z0-9_-]{16,50}$/.test(input.reference))
             throw new UnprocessableEntityException('Transfer reference must be 16 to 50 lowercase letters, numbers, underscores, or hyphens');

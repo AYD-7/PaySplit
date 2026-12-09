@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, type AuthenticatedUser } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -39,10 +30,7 @@ export class WalletsController {
   ) {
     return this.wallets.create(user.id, body);
   }
-  @Get(':id') get(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  @Get(':id') get(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.wallets.get(user.id, id);
   }
   @Patch(':id') update(
@@ -52,10 +40,7 @@ export class WalletsController {
   ) {
     return this.wallets.update(user.id, id, body);
   }
-  @Delete(':id') archive(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
+  @Delete(':id') archive(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.wallets.archive(user.id, id);
   }
 }

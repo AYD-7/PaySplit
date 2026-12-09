@@ -62,14 +62,10 @@ function memoryPrisma(userId: string) {
     ledgerAccountId: 'collection-ledger',
     ledgerAccount: { id: 'collection-ledger', currency: 'NGN' },
   };
-  const currentPayment = (id: string) =>
-    state.payments.find((item) => item.id === id);
-  const currentExecution = (id: string) =>
-    state.executions.find((item) => item.id === id);
-  const currentAllocation = (id: string) =>
-    state.allocations.find((item) => item.id === id);
-  const currentTransfer = (id: string) =>
-    state.transfers.find((item) => item.id === id);
+  const currentPayment = (id: string) => state.payments.find((item) => item.id === id);
+  const currentExecution = (id: string) => state.executions.find((item) => item.id === id);
+  const currentAllocation = (id: string) => state.allocations.find((item) => item.id === id);
+  const currentTransfer = (id: string) => state.transfers.find((item) => item.id === id);
   const hydrateAllocation = (item: any) => ({
     ...item,
     execution: {
@@ -84,11 +80,8 @@ function memoryPrisma(userId: string) {
     },
     rule: state.rules.find((rule) => rule.id === item.ruleId) ?? null,
     ledgerTransaction:
-      state.ledgerTransactions.find(
-        (row) => row.id === item.ledgerTransactionId,
-      ) ?? null,
-    transfer:
-      state.transfers.find((row) => row.splitAllocationId === item.id) ?? null,
+      state.ledgerTransactions.find((row) => row.id === item.ledgerTransactionId) ?? null,
+    transfer: state.transfers.find((row) => row.splitAllocationId === item.id) ?? null,
   });
   const hydrateTransfer = (item: any) => ({
     ...item,
@@ -100,17 +93,11 @@ function memoryPrisma(userId: string) {
           salaryReceipt: hydrateReceipt(state.receipts[0]),
         }
       : null,
-    splitAllocation: item.splitAllocationId
-      ? currentAllocation(item.splitAllocationId)
-      : null,
+    splitAllocation: item.splitAllocationId ? currentAllocation(item.splitAllocationId) : null,
     ledgerTransaction:
-      state.ledgerTransactions.find(
-        (row) => row.id === item.ledgerTransactionId,
-      ) ?? null,
+      state.ledgerTransactions.find((row) => row.id === item.ledgerTransactionId) ?? null,
     settlementLedgerTransaction:
-      state.ledgerTransactions.find(
-        (row) => row.id === item.settlementLedgerTransactionId,
-      ) ?? null,
+      state.ledgerTransactions.find((row) => row.id === item.settlementLedgerTransactionId) ?? null,
   });
   const hydrateReceipt = (item: any) =>
     item
@@ -122,9 +109,7 @@ function memoryPrisma(userId: string) {
             ? {
                 ...currentExecution(item.splitExecutionId),
                 allocations: state.allocations
-                  .filter(
-                    (row) => row.splitExecutionId === item.splitExecutionId,
-                  )
+                  .filter((row) => row.splitExecutionId === item.splitExecutionId)
                   .map(hydrateAllocation),
               }
             : null,
@@ -135,9 +120,7 @@ function memoryPrisma(userId: string) {
     $queryRaw: vi.fn(async () => [{ id: 'locked' }]),
     collectionAccount: {
       findFirst: vi.fn(async ({ where }: any) =>
-        where.id === collection.id || where.userId === userId
-          ? collection
-          : null,
+        where.id === collection.id || where.userId === userId ? collection : null,
       ),
       findMany: vi.fn(async () => [collection]),
       update: vi.fn(async ({ data }: any) => Object.assign(collection, data)),
@@ -158,9 +141,8 @@ function memoryPrisma(userId: string) {
     ledgerTransaction: {
       findUnique: vi.fn(
         async ({ where }: any) =>
-          state.ledgerTransactions.find(
-            (row) => row.idempotencyKey === where.idempotencyKey,
-          ) ?? null,
+          state.ledgerTransactions.find((row) => row.idempotencyKey === where.idempotencyKey) ??
+          null,
       ),
       create: vi.fn(async ({ data }: any) => {
         const entries = data.entries.create.map((entry: any) => ({
@@ -190,9 +172,7 @@ function memoryPrisma(userId: string) {
         state.payments.push(row);
         return row;
       }),
-      update: vi.fn(async ({ where, data }: any) =>
-        Object.assign(currentPayment(where.id), data),
-      ),
+      update: vi.fn(async ({ where, data }: any) => Object.assign(currentPayment(where.id), data)),
     },
     salaryReceipt: {
       findFirst: vi.fn(async ({ where }: any) => {
@@ -204,13 +184,9 @@ function memoryPrisma(userId: string) {
                 row.providerEventId === where.providerEventId,
             ) ?? null
           );
-        return state.receipts.find(
-          (row) => row.id === where.id && row.userId === where.userId,
-        )
+        return state.receipts.find((row) => row.id === where.id && row.userId === where.userId)
           ? hydrateReceipt(
-              state.receipts.find(
-                (row) => row.id === where.id && row.userId === where.userId,
-              ),
+              state.receipts.find((row) => row.id === where.id && row.userId === where.userId),
             )
           : null;
       }),
@@ -239,9 +215,7 @@ function memoryPrisma(userId: string) {
           startedAt: now,
         };
         state.executions.push(row);
-        const receipt = state.receipts.find(
-          (item) => item.id === data.salaryReceiptId,
-        );
+        const receipt = state.receipts.find((item) => item.id === data.salaryReceiptId);
         if (receipt) receipt.splitExecutionId = row.id;
         return row;
       }),
@@ -257,31 +231,22 @@ function memoryPrisma(userId: string) {
         return row;
       }),
       findUnique: vi.fn(async ({ where }: any) => currentExecution(where.id)),
-      findUniqueOrThrow: vi.fn(async ({ where }: any) =>
-        currentExecution(where.id),
-      ),
+      findUniqueOrThrow: vi.fn(async ({ where }: any) => currentExecution(where.id)),
       findFirst: vi.fn(async ({ where }: any) =>
-        currentExecution(where.id) &&
-        currentExecution(where.id).userId === where.userId
+        currentExecution(where.id) && currentExecution(where.id).userId === where.userId
           ? currentExecution(where.id)
           : null,
       ),
     },
     kYCVerification: {
       findFirst: vi.fn(async ({ where }: any) =>
-        where.userId === userId
-          ? { id: 'kyc-approved', status: 'APPROVED', createdAt: now }
-          : null,
+        where.userId === userId ? { id: 'kyc-approved', status: 'APPROVED', createdAt: now } : null,
       ),
     },
     splitRule: {
       findMany: vi.fn(async ({ where }: any) =>
         state.rules
-          .filter(
-            (rule) =>
-              rule.userId === where.userId &&
-              (!where.isActive || rule.isActive),
-          )
+          .filter((rule) => rule.userId === where.userId && (!where.isActive || rule.isActive))
           .map((rule) => ({
             ...rule,
             wallet: rule.walletId ? state.wallet : null,
@@ -336,9 +301,7 @@ function memoryPrisma(userId: string) {
       findUnique: vi.fn(async ({ where }: any) => {
         const row = where.id
           ? currentTransfer(where.id)
-          : state.transfers.find(
-              (item) => item.providerReference === where.providerReference,
-            );
+          : state.transfers.find((item) => item.providerReference === where.providerReference);
         return row ? hydrateTransfer(row) : null;
       }),
       findUniqueOrThrow: vi.fn(async ({ where }: any) =>
@@ -349,9 +312,7 @@ function memoryPrisma(userId: string) {
       create: vi.fn(async ({ data }: any) => {
         if (
           state.webhookEvents.some(
-            (row) =>
-              row.provider === data.provider &&
-              row.providerEventId === data.providerEventId,
+            (row) => row.provider === data.provider && row.providerEventId === data.providerEventId,
           )
         )
           throw duplicateError();
@@ -366,8 +327,7 @@ function memoryPrisma(userId: string) {
         const row = state.webhookEvents.find(
           (item) =>
             item.provider === where.provider_providerEventId.provider &&
-            item.providerEventId ===
-              where.provider_providerEventId.providerEventId,
+            item.providerEventId === where.provider_providerEventId.providerEventId,
         );
         return Object.assign(row, data);
       }),
@@ -400,9 +360,7 @@ function memoryPrisma(userId: string) {
         return state.wallet;
       }),
       findFirst: vi.fn(async ({ where }: any) =>
-        state.wallet &&
-        state.wallet.id === where.id &&
-        state.wallet.userId === where.userId
+        state.wallet && state.wallet.id === where.id && state.wallet.userId === where.userId
           ? state.wallet
           : null,
       ),
@@ -461,9 +419,7 @@ function memoryPrisma(userId: string) {
     splitRule: {
       findFirst: vi.fn(
         async ({ where }: any) =>
-          state.rules.find(
-            (rule) => rule.id === where.id && rule.userId === where.userId,
-          ) ?? null,
+          state.rules.find((rule) => rule.id === where.id && rule.userId === where.userId) ?? null,
       ),
       create: vi.fn(async ({ data }: any) => {
         const row = {
@@ -492,11 +448,9 @@ function memoryPrisma(userId: string) {
         state.transfers
           .filter(
             (row) =>
-              (!where.splitExecutionId ||
-                row.splitExecutionId === where.splitExecutionId) &&
+              (!where.splitExecutionId || row.splitExecutionId === where.splitExecutionId) &&
               (!where.splitExecution?.userId ||
-                currentExecution(row.splitExecutionId)?.userId ===
-                  where.splitExecution.userId) &&
+                currentExecution(row.splitExecutionId)?.userId === where.splitExecution.userId) &&
               (!where.status || row.status === where.status),
           )
           .slice(0, take)
@@ -507,8 +461,7 @@ function memoryPrisma(userId: string) {
           (item) =>
             item.id === where.id &&
             item.splitExecutionId &&
-            currentExecution(item.splitExecutionId)?.userId ===
-              where.splitExecution.userId,
+            currentExecution(item.splitExecutionId)?.userId === where.splitExecution.userId,
         );
         return row ? hydrateTransfer(row) : null;
       }),
@@ -529,17 +482,14 @@ function memoryPrisma(userId: string) {
           .filter(
             (row) =>
               row.destinationType === where.destinationType &&
-              currentExecution(row.splitExecutionId)?.userId ===
-                where.execution.userId,
+              currentExecution(row.splitExecutionId)?.userId === where.execution.userId,
           )
           .slice(0, take)
           .map(hydrateAllocation),
       ),
       findFirst: vi.fn(async ({ where }: any) => {
         const row = currentAllocation(where.id);
-        return row &&
-          currentExecution(row.splitExecutionId)?.userId ===
-            where.execution.userId
+        return row && currentExecution(row.splitExecutionId)?.userId === where.execution.userId
           ? hydrateAllocation(row)
           : null;
       }),
@@ -714,12 +664,10 @@ describe('financial workflow integration (fixtures; no provider network calls)',
       .update(salaryBody)
       .digest('hex');
     const invalidSignatureCalls = provider.verifyTransaction.mock.calls.length;
-    await expect(
-      webhook.handle(salaryBody, { legacy: 'bad-signature' }),
-    ).rejects.toThrow('Invalid Paystack webhook signature');
-    expect(provider.verifyTransaction).toHaveBeenCalledTimes(
-      invalidSignatureCalls,
+    await expect(webhook.handle(salaryBody, { legacy: 'bad-signature' })).rejects.toThrow(
+      'Invalid Paystack webhook signature',
     );
+    expect(provider.verifyTransaction).toHaveBeenCalledTimes(invalidSignatureCalls);
     const salaryResult = await webhook.handle(salaryBody, {
       legacy: salarySignature,
     });
@@ -748,10 +696,7 @@ describe('financial workflow integration (fixtures; no provider network calls)',
       domain: 'test',
       status: 'pending',
     });
-    const pendingResult = await execution.reconcileTransfer(
-      userId,
-      fixture.state.transfers[0].id,
-    );
+    const pendingResult = await execution.reconcileTransfer(userId, fixture.state.transfers[0].id);
     expect(pendingResult?.status).toBe(TransferStatus.REQUIRES_RECONCILIATION);
     expect(fixture.state.ledgerTransactions).toHaveLength(4);
     expect(provider.initiateTransfer).toHaveBeenCalledTimes(2);
@@ -776,9 +721,7 @@ describe('financial workflow integration (fixtures; no provider network calls)',
     await webhook.handle(failedBody, { legacy: failedSignature });
     expect(failedTransfer.status).toBe(TransferStatus.FAILED);
     expect(
-      fixture.state.payments.find(
-        (payment) => payment.id === failedTransfer.paymentId,
-      ).status,
+      fixture.state.payments.find((payment) => payment.id === failedTransfer.paymentId).status,
     ).toBe(PaymentStatus.FAILED);
 
     const recordedTransactions = fixture.state.ledgerTransactions.length;
@@ -818,41 +761,30 @@ describe('financial workflow integration (fixtures; no provider network calls)',
       .digest('hex');
     await webhook.handle(transferBody, { legacy: transferSignature });
     expect(transfer.status).toBe(TransferStatus.SUCCEEDED);
+    expect(fixture.state.payments.find((payment) => payment.id === transfer.paymentId).status).toBe(
+      PaymentStatus.CONFIRMED,
+    );
     expect(
-      fixture.state.payments.find(
-        (payment) => payment.id === transfer.paymentId,
-      ).status,
-    ).toBe(PaymentStatus.CONFIRMED);
-    expect(
-      fixture.state.allocations.find(
-        (item) => item.id === transfer.splitAllocationId,
-      ).status,
+      fixture.state.allocations.find((item) => item.id === transfer.splitAllocationId).status,
     ).toBe(SplitAllocationStatus.COMPLETED);
     expect(fixture.state.ledgerTransactions).toHaveLength(6);
 
     const history = new TransactionsService(fixture.prisma);
     const page = await history.list(userId, { page: 1, limit: 25 });
     expect(page.items.map((item: any) => item.type)).toEqual(
-      expect.arrayContaining([
-        'SALARY_RECEIPT',
-        'WALLET_ALLOCATION',
-        'BENEFICIARY_TRANSFER',
-      ]),
+      expect.arrayContaining(['SALARY_RECEIPT', 'WALLET_ALLOCATION', 'BENEFICIARY_TRANSFER']),
     );
-    const receiptDetails = await history.get(
-      userId,
-      fixture.state.receipts[0].id,
-    );
+    const receiptDetails = await history.get(userId, fixture.state.receipts[0].id);
     expect(receiptDetails.details.allocations).toHaveLength(3);
     const transferDetails = await history.get(userId, transfer.id);
     expect(transferDetails.status).toBe(TransferStatus.SUCCEEDED);
-    await expect(
-      history.get('another-user', fixture.state.receipts[0].id),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(history.get('another-user', fixture.state.receipts[0].id)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
 
-    await expect(
-      execution.runNow(userId, fixture.state.receipts[0].id),
-    ).rejects.toThrow('already been processed');
+    await expect(execution.runNow(userId, fixture.state.receipts[0].id)).rejects.toThrow(
+      'already been processed',
+    );
     expect(fixture.state.allocations).toHaveLength(3);
     expect(provider.initiateTransfer).toHaveBeenCalledTimes(2);
   });

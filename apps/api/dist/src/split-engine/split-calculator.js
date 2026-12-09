@@ -11,19 +11,13 @@ export function calculateSplit(salaryMinor, rules) {
             throw new RangeError('Rule priority must be a positive integer');
         let requested;
         if (rule.method === 'FIXED') {
-            if (rule.fixedMinor === null ||
-                rule.fixedMinor === undefined ||
-                rule.fixedMinor <= 0n)
+            if (rule.fixedMinor === null || rule.fixedMinor === undefined || rule.fixedMinor <= 0n)
                 throw new RangeError('Fixed rule amount must be positive');
             requested = rule.fixedMinor;
         }
         else {
             const bps = rule.percentageBps;
-            if (bps === null ||
-                bps === undefined ||
-                !Number.isInteger(bps) ||
-                bps < 1 ||
-                bps > 10000)
+            if (bps === null || bps === undefined || !Number.isInteger(bps) || bps < 1 || bps > 10000)
                 throw new RangeError('Percentage must be between 1 and 10000 basis points');
             requested = (salaryMinor * BigInt(bps) + 5000n) / 10000n;
             if (requested === 0n) {
