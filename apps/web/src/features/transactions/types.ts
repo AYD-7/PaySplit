@@ -13,8 +13,14 @@ export type TransactionDetails = {
   executionStatus?: string;
   requiresReconciliation?: boolean;
   beneficiaryName?: string;
+  beneficiaryId?: string;
   destinationName?: string;
   salaryReference?: string;
+  beneficiary?: {
+    name: string;
+    accountNumberLast4: string;
+    bankName: string;
+  };
   allocations?: TransactionAllocation[];
 };
 export type Transaction = {
@@ -31,5 +37,6 @@ export type TransactionPageData = {
   items: Transaction[];
   page: number;
   limit: number;
+  total: number;
   hasMore: boolean;
 };

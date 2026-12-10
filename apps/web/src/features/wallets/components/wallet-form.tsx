@@ -23,7 +23,7 @@ export function WalletForm() {
   const submit = form.handleSubmit(async (values) => {
     try {
       await createWallet(values);
-      router.replace('/dashboard');
+      router.replace('/wallets');
     } catch (error) {
       form.setError('root.server', {
         message: error instanceof Error ? error.message : 'Wallet could not be saved.',

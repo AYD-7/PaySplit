@@ -19,7 +19,7 @@ const activeStatuses = ['IN_PROGRESS', 'PENDING', 'REVIEW', 'REQUIRES_REVIEW'];
 const navigation = [
   { label: 'Dashboard', href: '/dashboard' },
   { label: 'Transactions', href: '/transactions' },
-  { label: 'My Wallet', href: '/wallets/new' },
+  { label: 'My Wallet', href: '/wallets' },
   { label: 'Split Rules', href: '/split-rules/new' },
 ];
 

@@ -178,7 +178,7 @@ export function WalletSummary({
       action={
         <Link
           className="inline-flex min-h-[38px] items-center rounded-[7px] border border-border bg-transparent px-3 text-foreground no-underline"
-          href="/wallets/new"
+          href="/wallets"
         >
           Add Wallet
         </Link>
@@ -218,7 +218,7 @@ export function BeneficiarySummary({
       action={
         <Link
           className="inline-flex min-h-[38px] items-center rounded-[7px] border border-border bg-transparent px-3 text-foreground no-underline"
-          href="/beneficiaries/new"
+          href="/wallets?tab=beneficiaries"
         >
           Add Beneficiary
         </Link>

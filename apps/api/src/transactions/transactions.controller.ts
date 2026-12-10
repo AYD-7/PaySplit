@@ -38,6 +38,21 @@ export class TransactionsController {
     const allowed = ['SALARY_RECEIPT', 'WALLET_ALLOCATION', 'BENEFICIARY_TRANSFER'];
     if (type && !allowed.includes(type))
       throw new BadRequestException('Unsupported transaction type');
+    const allowedStatuses = [
+      'PENDING',
+      'PROCESSING',
+      'CONFIRMED',
+      'COMPLETED',
+      'PARTIALLY_COMPLETED',
+      'FAILED',
+      'REQUIRES_RECONCILIATION',
+      'SUCCEEDED',
+      'SKIPPED',
+      'REVERSED',
+      'CANCELLED',
+    ];
+    if (status && !allowedStatuses.includes(status))
+      throw new BadRequestException('Unsupported transaction status');
     return this.transactions.list(user.id, {
       page,
       limit,

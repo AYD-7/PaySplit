@@ -15,11 +15,21 @@ export function useTransactionDetails(id: string) {
   });
   const run = useMutation({
     mutationFn: () => runSalaryAllocation(id),
-    onSuccess: () => cache.invalidateQueries({ queryKey: ['transaction', id] }),
+    onSuccess: async () => {
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ['transaction', id] }),
+        cache.invalidateQueries({ queryKey: ['transactions'] }),
+      ]);
+    },
   });
   const reconcile = useMutation({
     mutationFn: () => reconcileTransfer(id),
-    onSuccess: () => cache.invalidateQueries({ queryKey: ['transaction', id] }),
+    onSuccess: async () => {
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ['transaction', id] }),
+        cache.invalidateQueries({ queryKey: ['transactions'] }),
+      ]);
+    },
   });
   return { transaction, run, reconcile };
 }

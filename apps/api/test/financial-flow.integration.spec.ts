@@ -449,12 +449,21 @@ function memoryPrisma(userId: string) {
           .filter(
             (row) =>
               (!where.splitExecutionId || row.splitExecutionId === where.splitExecutionId) &&
-              (!where.splitExecution?.userId ||
-                currentExecution(row.splitExecutionId)?.userId === where.splitExecution.userId) &&
+              (!(where.splitExecution?.is?.userId ?? where.splitExecution?.userId) ||
+                currentExecution(row.splitExecutionId)?.userId ===
+                  (where.splitExecution?.is?.userId ?? where.splitExecution?.userId)) &&
               (!where.status || row.status === where.status),
           )
           .slice(0, take)
           .map(hydrateTransfer),
+      ),
+      count: vi.fn(
+        async ({ where }: any) =>
+          state.transfers.filter(
+            (row) =>
+              currentExecution(row.splitExecutionId)?.userId ===
+              (where.splitExecution?.is?.userId ?? where.splitExecution?.userId),
+          ).length,
       ),
       findFirst: vi.fn(async ({ where }: any) => {
         const row = state.transfers.find(
@@ -474,6 +483,10 @@ function memoryPrisma(userId: string) {
         );
         return row ? hydrateReceipt(row) : null;
       }),
+      count: vi.fn(
+        async ({ where }: any) =>
+          state.receipts.filter((row) => row.userId === where.userId).length,
+      ),
     },
     splitAllocation: {
       ...tx.splitAllocation,
@@ -482,10 +495,19 @@ function memoryPrisma(userId: string) {
           .filter(
             (row) =>
               row.destinationType === where.destinationType &&
-              currentExecution(row.splitExecutionId)?.userId === where.execution.userId,
+              currentExecution(row.splitExecutionId)?.userId ===
+                (where.execution?.is?.userId ?? where.execution?.userId),
           )
           .slice(0, take)
           .map(hydrateAllocation),
+      ),
+      count: vi.fn(
+        async ({ where }: any) =>
+          state.allocations.filter(
+            (row) =>
+              currentExecution(row.splitExecutionId)?.userId ===
+              (where.execution?.is?.userId ?? where.execution?.userId),
+          ).length,
       ),
       findFirst: vi.fn(async ({ where }: any) => {
         const row = currentAllocation(where.id);

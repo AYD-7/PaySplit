@@ -41,7 +41,7 @@ export function BeneficiaryForm() {
   const submit = form.handleSubmit(async (values) => {
     try {
       await createBeneficiary(values);
-      router.replace('/dashboard');
+      router.replace('/wallets?tab=beneficiaries');
     } catch (error) {
       form.setError('root.server', {
         message: error instanceof Error ? error.message : 'Beneficiary could not be saved.',

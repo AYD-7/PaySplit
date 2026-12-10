@@ -33,7 +33,7 @@ import { SalarySetupWizard } from './salary-setup-wizard';
 const navigation = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Transactions', href: '/transactions', icon: ArrowDownLeft },
-  { label: 'My Wallet', href: '#wallets', icon: WalletCards },
+  { label: 'My Wallet', href: '/wallets', icon: WalletCards },
   { label: 'Split Rules', href: '#split-rules', icon: Settings2 },
 ] as const;
 
@@ -496,7 +496,7 @@ export function DashboardScreen() {
               <Link
                 aria-label="Add a wallet"
                 className="text-xs font-semibold text-[#1686c9] no-underline"
-                href="/wallets/new"
+                href="/wallets"
               >
                 Add Wallet
               </Link>
@@ -533,7 +533,7 @@ export function DashboardScreen() {
               <EmptyCard
                 title="No Wallets yet"
                 text="Create a Wallet to prepare a savings destination."
-                href="/wallets/new"
+                href="/wallets"
                 action="Create Wallet"
               />
             )}
@@ -542,7 +542,7 @@ export function DashboardScreen() {
                 <h3 className="m-0 text-xs font-semibold">Beneficiaries</h3>
                 <Link
                   className="text-[10px] font-semibold text-[#1686c9] no-underline"
-                  href="/beneficiaries/new"
+                  href="/wallets?tab=beneficiaries"
                 >
                   Manage
                 </Link>

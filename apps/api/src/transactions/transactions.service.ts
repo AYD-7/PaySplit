@@ -1,6 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
-import { PaymentKind, SplitDestinationType } from '../../generated/prisma/enums.js';
+import {
+  PaymentKind,
+  PaymentStatus,
+  SplitAllocationStatus,
+  SplitDestinationType,
+  TransferStatus,
+} from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export type TransactionFilters = {
@@ -11,35 +17,150 @@ export type TransactionFilters = {
   search?: string;
 };
 
+const paymentStatuses = ['PENDING', 'CONFIRMED', 'FAILED', 'CANCELLED', 'REVERSED'];
+const allocationStatuses = [
+  'SKIPPED',
+  'PENDING',
+  'PROCESSING',
+  'COMPLETED',
+  'FAILED',
+  'REVERSED',
+  'REQUIRES_RECONCILIATION',
+];
+const transferStatuses = [
+  'PENDING',
+  'PROCESSING',
+  'SUCCEEDED',
+  'FAILED',
+  'REQUIRES_RECONCILIATION',
+  'REVERSED',
+];
+
 @Injectable()
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(userId: string, filters: TransactionFilters) {
     const take = filters.page * filters.limit + 1;
+    const query = filters.search?.trim();
+    const receiptStatus =
+      filters.status && paymentStatuses.includes(filters.status)
+        ? (filters.status as PaymentStatus)
+        : undefined;
+    const allocationStatus =
+      filters.status && allocationStatuses.includes(filters.status)
+        ? (filters.status as SplitAllocationStatus)
+        : undefined;
+    const transferStatus =
+      filters.status && transferStatuses.includes(filters.status)
+        ? (filters.status as TransferStatus)
+        : undefined;
+    const receiptWhere: Prisma.SalaryReceiptWhereInput = {
+      userId,
+      payment: {
+        is: {
+          kind: PaymentKind.SALARY_PAY_IN,
+          ...(receiptStatus ? { status: receiptStatus } : {}),
+        },
+      },
+      ...((filters.type && filters.type !== 'SALARY_RECEIPT') || (filters.status && !receiptStatus)
+        ? { id: { equals: '__none__' } }
+        : {}),
+      ...(query
+        ? {
+            OR: [
+              { id: { contains: query, mode: 'insensitive' } },
+              {
+                payment: {
+                  is: {
+                    OR: [
+                      { id: { contains: query, mode: 'insensitive' } },
+                      { providerPaymentId: { contains: query, mode: 'insensitive' } },
+                      { metadata: { path: ['reference'], string_contains: query } },
+                    ],
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+    const allocationWhere: Prisma.SplitAllocationWhereInput = {
+      destinationType: SplitDestinationType.WALLET,
+      execution: { is: { userId } },
+      ...(allocationStatus ? { status: allocationStatus } : {}),
+      ...((filters.type && filters.type !== 'WALLET_ALLOCATION') ||
+      (filters.status && !allocationStatus)
+        ? { id: { equals: '__none__' } }
+        : {}),
+      ...(query
+        ? {
+            OR: [
+              { id: { contains: query, mode: 'insensitive' } },
+              { destinationName: { contains: query, mode: 'insensitive' } },
+              {
+                ledgerTransaction: { is: { reference: { contains: query, mode: 'insensitive' } } },
+              },
+            ],
+          }
+        : {}),
+    };
+    const transferWhere: Prisma.TransferWhereInput = {
+      splitExecution: { is: { userId } },
+      ...(transferStatus ? { status: transferStatus } : {}),
+      ...((filters.type && filters.type !== 'BENEFICIARY_TRANSFER') ||
+      (filters.status && !transferStatus)
+        ? { id: { equals: '__none__' } }
+        : {}),
+      ...(query
+        ? {
+            OR: [
+              { id: { contains: query, mode: 'insensitive' } },
+              { providerReference: { contains: query, mode: 'insensitive' } },
+              {
+                beneficiary: {
+                  is: {
+                    OR: [
+                      { id: { contains: query, mode: 'insensitive' } },
+                      { name: { contains: query, mode: 'insensitive' } },
+                    ],
+                  },
+                },
+              },
+              {
+                payment: {
+                  is: {
+                    OR: [
+                      { id: { contains: query, mode: 'insensitive' } },
+                      { providerPaymentId: { contains: query, mode: 'insensitive' } },
+                    ],
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
     const [receipts, allocations, transfers] = await Promise.all([
       this.prisma.salaryReceipt.findMany({
-        where: { userId, payment: { kind: PaymentKind.SALARY_PAY_IN } },
+        where: receiptWhere,
         include: { payment: true, splitExecution: true },
-        orderBy: { confirmedAt: 'desc' },
-        take,
+        orderBy: [{ confirmedAt: 'desc' }, { id: 'asc' }],
+        take: filters.type && filters.type !== 'SALARY_RECEIPT' ? 0 : take,
       }),
       this.prisma.splitAllocation.findMany({
-        where: {
-          destinationType: SplitDestinationType.WALLET,
-          execution: { userId },
-        },
+        where: allocationWhere,
         include: {
           execution: {
             include: { salaryReceipt: { include: { payment: true } } },
           },
           ledgerTransaction: true,
         },
-        orderBy: { createdAt: 'desc' },
-        take,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        take: filters.type && filters.type !== 'WALLET_ALLOCATION' ? 0 : take,
       }),
       this.prisma.transfer.findMany({
-        where: { splitExecution: { userId } },
+        where: transferWhere,
         include: {
           payment: true,
           beneficiary: true,
@@ -49,10 +170,21 @@ export class TransactionsService {
           ledgerTransaction: true,
           settlementLedgerTransaction: true,
         },
-        orderBy: { createdAt: 'desc' },
-        take,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        take: filters.type && filters.type !== 'BENEFICIARY_TRANSFER' ? 0 : take,
       }),
     ]);
+    const total = await Promise.all([
+      !filters.type || filters.type === 'SALARY_RECEIPT'
+        ? this.prisma.salaryReceipt.count({ where: receiptWhere })
+        : Promise.resolve(0),
+      !filters.type || filters.type === 'WALLET_ALLOCATION'
+        ? this.prisma.splitAllocation.count({ where: allocationWhere })
+        : Promise.resolve(0),
+      !filters.type || filters.type === 'BENEFICIARY_TRANSFER'
+        ? this.prisma.transfer.count({ where: transferWhere })
+        : Promise.resolve(0),
+    ]).then((counts) => counts.reduce((sum, count) => sum + count, 0));
     const rows = [
       ...receipts.map((receipt) => ({
         id: receipt.id,
@@ -113,25 +245,16 @@ export class TransactionsService {
         },
       })),
     ];
-    const query = filters.search?.toLowerCase();
-    const filtered = rows
-      .filter(
-        (row) =>
-          (!filters.type || row.type === filters.type) &&
-          (!filters.status || String(row.status).toLowerCase() === filters.status.toLowerCase()) &&
-          (!query ||
-            row.id.toLowerCase().includes(query) ||
-            row.reference.toLowerCase().includes(query) ||
-            JSON.stringify(row.details).toLowerCase().includes(query)),
-      )
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id));
+    const filtered = rows.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id),
+    );
     const start = (filters.page - 1) * filters.limit;
     return {
       items: filtered.slice(start, start + filters.limit),
       page: filters.page,
       limit: filters.limit,
-      total: filtered.length,
-      hasMore: filtered.length > start + filters.limit,
+      total,
+      hasMore: total > start + filters.limit,
     };
   }
 
