@@ -82,7 +82,7 @@ function BeneficiaryDetail() {
             </Link>
             <Link
               className="border-b-2 border-transparent px-3 py-5 text-[13px] text-[#7d8792] no-underline"
-              href="/dashboard#split-rules"
+              href="/split-rules"
             >
               Split Rules
             </Link>

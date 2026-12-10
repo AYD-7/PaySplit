@@ -20,7 +20,7 @@ const navigation = [
   { label: 'Dashboard', href: '/dashboard' },
   { label: 'Transactions', href: '/transactions' },
   { label: 'My Wallet', href: '/wallets' },
-  { label: 'Split Rules', href: '/split-rules/new' },
+  { label: 'Split Rules', href: '/split-rules' },
 ];
 
 /** Guides the signed-in user through profile setup and the provider-owned KYC flow. */

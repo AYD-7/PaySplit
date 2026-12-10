@@ -77,6 +77,43 @@ let WalletsService = class WalletsService {
             (row.direction === 'CREDIT' ? (row._sum.amountMinor ?? 0n) : -(row._sum.amountMinor ?? 0n)), 0n);
         return this.present(wallet, balance);
     }
+    async activity(userId, id, page = 1, limit = 25) {
+        const wallet = await this.prisma.wallet.findFirst({
+            where: { id, userId, isArchived: false },
+            select: { id: true, ledgerAccountId: true },
+        });
+        if (!wallet)
+            throw new NotFoundException('Wallet not found');
+        if (!wallet.ledgerAccountId)
+            return { items: [], page, limit, total: 0, hasMore: false };
+        const where = { ledgerAccountId: wallet.ledgerAccountId };
+        const [entries, total] = await Promise.all([
+            this.prisma.ledgerEntry.findMany({
+                where,
+                include: { transaction: { include: { allocation: true } } },
+                orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+                skip: (page - 1) * limit,
+                take: limit,
+            }),
+            this.prisma.ledgerEntry.count({ where }),
+        ]);
+        return {
+            items: entries.map((entry) => ({
+                id: entry.id,
+                reference: entry.transaction.reference,
+                description: entry.transaction.description,
+                amountMinor: entry.amountMinor.toString(),
+                currency: entry.currency,
+                direction: entry.direction,
+                status: entry.transaction.allocation?.status ?? null,
+                createdAt: entry.createdAt,
+            })),
+            page,
+            limit,
+            total,
+            hasMore: total > page * limit,
+        };
+    }
     async update(userId, id, input) {
         const existing = await this.prisma.wallet.findFirst({
             where: { id, userId, isArchived: false },

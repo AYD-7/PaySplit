@@ -19,6 +19,19 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
     }
     async record(userId, type, title, body) {
         try {
+            const preference = type === 'SALARY_RECEIVED'
+                ? 'salaryNotifications'
+                : type.startsWith('TRANSFER_')
+                    ? 'transferNotifications'
+                    : null;
+            if (preference) {
+                const settings = await this.prisma.userProfile.findUnique({
+                    where: { userId },
+                    select: { salaryNotifications: true, transferNotifications: true },
+                });
+                if (settings && settings[preference] === false)
+                    return null;
+            }
             return await this.prisma.notification.create({
                 data: {
                     userId,

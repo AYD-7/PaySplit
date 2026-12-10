@@ -97,7 +97,7 @@ export function TransactionHistory() {
             </Link>
             <Link
               className="hidden h-full items-center border-b-2 border-transparent px-3 text-[13px] font-medium text-[#7d8792] no-underline hover:text-[#18212b] sm:flex"
-              href="/dashboard#split-rules"
+              href="/split-rules"
             >
               Split Rules
             </Link>
@@ -129,7 +129,7 @@ export function TransactionHistory() {
           </Link>
           <Link
             className="whitespace-nowrap px-3 py-3 text-xs text-[#66727e] no-underline"
-            href="/dashboard#split-rules"
+            href="/split-rules"
           >
             Split Rules
           </Link>

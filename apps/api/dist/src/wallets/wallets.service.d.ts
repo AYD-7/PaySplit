@@ -33,6 +33,22 @@ export declare class WalletsService {
         currency: string;
         createdAt: Date;
     }>;
+    activity(userId: string, id: string, page?: number, limit?: number): Promise<{
+        items: {
+            id: string;
+            reference: string;
+            description: string;
+            amountMinor: string;
+            currency: string;
+            direction: import("../../generated/prisma/enums.js").LedgerDirection;
+            status: import("../../generated/prisma/enums.js").SplitAllocationStatus | null;
+            createdAt: Date;
+        }[];
+        page: number;
+        limit: number;
+        total: number;
+        hasMore: boolean;
+    }>;
     update(userId: string, id: string, input: UpdateWalletInput): Promise<{
         id: string;
         name: string;

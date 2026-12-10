@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
@@ -14,12 +13,20 @@ import { FieldGroup } from '@/components/ui/field-group';
 import { splitRuleSchema, type SplitRuleFormValues } from '../schemas/split-rule.schema';
 import {
   createSplitRule,
+  updateSplitRule,
   getBeneficiaryDestinations,
   getWalletDestinations,
+  type SplitRule,
 } from '../services/split-rules.service';
 
-/** Loads eligible destinations and translates validated form values into the API contract. */
-export function SplitRuleForm() {
+type SplitRuleFormProps = {
+  embedded?: boolean;
+  onCreated?: () => void;
+  editingRule?: SplitRule;
+};
+
+/** Loads eligible destinations and sends validated integer amounts to the API. */
+export function SplitRuleForm({ embedded = false, onCreated, editingRule }: SplitRuleFormProps) {
   const router = useRouter();
   const wallets = useQuery({ queryKey: ['wallets'], queryFn: getWalletDestinations });
   const beneficiaries = useQuery({
@@ -29,133 +36,183 @@ export function SplitRuleForm() {
   const form = useForm<SplitRuleFormValues>({
     resolver: zodResolver(splitRuleSchema),
     defaultValues: {
-      name: '',
-      destinationType: 'WALLET',
-      destinationId: '',
-      method: 'FIXED',
-      amount: '',
-      priority: '1',
+      name: editingRule?.name ?? '',
+      destinationType: editingRule?.beneficiary ? 'BENEFICIARY' : 'WALLET',
+      destinationId: editingRule?.wallet?.id ?? editingRule?.beneficiary?.id ?? '',
+      method: editingRule?.method ?? 'FIXED',
+      amount: editingRule?.method === 'PERCENTAGE'
+        ? (editingRule.percentageBps ?? 0) % 100 === 0
+          ? String((editingRule.percentageBps ?? 0) / 100)
+          : `${Math.floor((editingRule.percentageBps ?? 0) / 100)}.${String((editingRule.percentageBps ?? 0) % 100).padStart(2, '0').replace(/0+$/, '')}`
+        : editingRule?.fixedMinor
+          ? `${BigInt(editingRule.fixedMinor) / BigInt(100)}.${String(BigInt(editingRule.fixedMinor) % BigInt(100)).padStart(2, '0')}`
+          : '',
+      priority: String(editingRule?.priority ?? 1),
     },
   });
-  const type = useWatch({ control: form.control, name: 'destinationType' });
+  const destinationType = useWatch({ control: form.control, name: 'destinationType' });
   const method = useWatch({ control: form.control, name: 'method' });
-  const options = type === 'WALLET' ? (wallets.data ?? []) : (beneficiaries.data ?? []);
+  const destinations =
+    destinationType === 'WALLET' ? (wallets.data ?? []) : (beneficiaries.data ?? []);
+
   const submit = form.handleSubmit(async (values) => {
     try {
-      await createSplitRule(values);
-      router.replace('/dashboard');
+      if (editingRule) await updateSplitRule(editingRule.id, values);
+      else await createSplitRule(values);
+      if (onCreated) {
+        onCreated();
+      } else {
+        router.replace('/split-rules');
+      }
     } catch (error) {
       form.setError('root.server', {
-        message: error instanceof Error ? error.message : 'Rule could not be saved.',
+        message: error instanceof Error ? error.message : 'The split rule could not be saved.',
       });
     }
   });
 
-  return (
-    <main className="mx-auto min-h-screen w-full max-w-[540px] px-4 py-5 sm:px-6 sm:py-8 [&>.brand]:mb-[38px]">
-      <Link
-        href="/dashboard"
-        className="inline-block text-xl font-bold tracking-[-.04em] text-accent no-underline"
-      >
-        PaySplit
-      </Link>
-      <Card>
-        <p className="text-[.8rem] font-bold uppercase tracking-[.12em] text-accent">
-          Allocation instruction
-        </p>
-        <h1 className="my-[18px] max-w-[680px] text-[clamp(2.5rem,7vw,4.5rem)] leading-[1.04] tracking-[-.05em]">
-          Create split rule
-        </h1>
-        <p className="text-muted">
-          Rules use the original confirmed salary amount for percentages. Priority 1 runs first.
-        </p>
-        {wallets.isLoading || beneficiaries.isLoading ? (
-          <p role="status" className="text-muted">
-            Loading destinations…
-          </p>
-        ) : wallets.error || beneficiaries.error ? (
-          <p role="alert" className="text-[.9rem] text-danger">
-            {(wallets.error ?? beneficiaries.error)?.message}
-          </p>
-        ) : (
-          <form className="mt-6 grid gap-[9px]" onSubmit={submit} noValidate>
-            <FieldGroup>
-              <Label htmlFor="name">Rule name</Label>
-              <Input id="name" {...form.register('name')} />
-              {form.formState.errors.name && (
-                <p className="text-[.9rem] text-danger">{form.formState.errors.name.message}</p>
-              )}
-            </FieldGroup>
-            <FieldGroup>
-              <Label htmlFor="destinationType">Destination type</Label>
-              <select
-                className="min-h-11 w-full rounded-[7px] border border-input bg-surface px-3 py-[10px] text-foreground focus:border-accent focus:outline-[3px] focus:outline-ring"
-                id="destinationType"
-                {...form.register('destinationType')}
-              >
-                <option value="WALLET">Wallet</option>
-                <option value="BENEFICIARY">Beneficiary</option>
-              </select>
-            </FieldGroup>
-            <FieldGroup>
-              <Label htmlFor="destinationId">Destination</Label>
-              <select
-                className="min-h-11 w-full rounded-[7px] border border-input bg-surface px-3 py-[10px] text-foreground focus:border-accent focus:outline-[3px] focus:outline-ring"
-                id="destinationId"
-                {...form.register('destinationId')}
-              >
-                <option value="">Choose a destination</option>
-                {options.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </FieldGroup>
-            {!options.length && (
-              <p className="text-muted">
-                No destinations available. Add one before creating a rule.
+  const formContents =
+    wallets.isLoading || beneficiaries.isLoading ? (
+      <p className="m-0 py-8 text-center text-sm text-[#74808c]" role="status">
+        Loading Wallets and Beneficiaries…
+      </p>
+    ) : wallets.error || beneficiaries.error ? (
+      <p className="m-0 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">
+        {(wallets.error ?? beneficiaries.error)?.message}
+      </p>
+    ) : (
+      <form className="grid gap-4" onSubmit={submit} noValidate>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
+          <FieldGroup>
+            <Label htmlFor="rule-name">Rule name</Label>
+            <Input
+              autoComplete="off"
+              id="rule-name"
+              maxLength={80}
+              placeholder="e.g. Monthly rent"
+              {...form.register('name')}
+            />
+            {form.formState.errors.name && (
+              <p className="m-0 text-xs text-rose-700" role="alert">
+                {form.formState.errors.name.message}
               </p>
             )}
-            <FieldGroup>
-              <Label htmlFor="method">Allocation method</Label>
-              <select
-                className="min-h-11 w-full rounded-[7px] border border-input bg-surface px-3 py-[10px] text-foreground focus:border-accent focus:outline-[3px] focus:outline-ring"
-                id="method"
-                {...form.register('method')}
-              >
-                <option value="FIXED">Fixed amount</option>
-                <option value="PERCENTAGE">Percentage</option>
-              </select>
-            </FieldGroup>
-            <FieldGroup>
-              <Label htmlFor="amount">
-                {method === 'FIXED' ? 'Amount in naira' : 'Percentage'}
-              </Label>
-              <Input
-                id="amount"
-                inputMode="decimal"
-                placeholder={method === 'FIXED' ? '1000.00' : '10'}
-                {...form.register('amount')}
-              />
-              {form.formState.errors.amount && (
-                <p className="text-[.9rem] text-danger">{form.formState.errors.amount.message}</p>
-              )}
-            </FieldGroup>
-            <FieldGroup>
-              <Label htmlFor="priority">Priority (1 is first)</Label>
-              <Input id="priority" inputMode="numeric" {...form.register('priority')} />
-            </FieldGroup>
-            {form.formState.errors.root?.server && (
-              <p role="alert" className="text-[.9rem] text-danger">
-                {form.formState.errors.root.server.message}
+          </FieldGroup>
+          <FieldGroup>
+            <Label htmlFor="rule-priority">Priority</Label>
+            <Input
+              id="rule-priority"
+              inputMode="numeric"
+              min="1"
+              type="number"
+              {...form.register('priority')}
+            />
+          </FieldGroup>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FieldGroup>
+            <Label htmlFor="destination-type">Destination type</Label>
+            <select
+              className="min-h-10 w-full rounded-md border border-[#dfe5e9] bg-white px-3 text-sm text-[#26323d] outline-none focus:border-[#28a8f2] focus:ring-2 focus:ring-[#28a8f2]/20"
+              id="destination-type"
+              {...form.register('destinationType', {
+                onChange: () => form.setValue('destinationId', ''),
+              })}
+            >
+              <option value="WALLET">Wallet</option>
+              <option value="BENEFICIARY">Beneficiary</option>
+            </select>
+          </FieldGroup>
+          <FieldGroup>
+            <Label htmlFor="destination-id">Destination</Label>
+            <select
+              className="min-h-10 w-full rounded-md border border-[#dfe5e9] bg-white px-3 text-sm text-[#26323d] outline-none focus:border-[#28a8f2] focus:ring-2 focus:ring-[#28a8f2]/20"
+              id="destination-id"
+              {...form.register('destinationId')}
+            >
+              <option value="">Choose a destination</option>
+              {destinations.map((destination) => (
+                <option key={destination.id} value={destination.id}>
+                  {destination.name}
+                </option>
+              ))}
+            </select>
+            {form.formState.errors.destinationId && (
+              <p className="m-0 text-xs text-rose-700" role="alert">
+                Select a destination.
               </p>
             )}
-            <Button disabled={form.formState.isSubmitting || !options.length}>
-              {form.formState.isSubmitting ? 'Saving…' : 'Save rule'}
-            </Button>
-          </form>
+          </FieldGroup>
+        </div>
+
+        {destinations.length === 0 && (
+          <p className="m-0 rounded-lg bg-[#f7f9fb] p-3 text-sm text-[#65717c]">
+            No {destinationType === 'WALLET' ? 'Wallets' : 'Beneficiaries'} are available. Create one
+            before adding this rule.
+          </p>
         )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FieldGroup>
+            <Label htmlFor="allocation-method">Allocation method</Label>
+            <select
+              className="min-h-10 w-full rounded-md border border-[#dfe5e9] bg-white px-3 text-sm text-[#26323d] outline-none focus:border-[#28a8f2] focus:ring-2 focus:ring-[#28a8f2]/20"
+              id="allocation-method"
+              {...form.register('method')}
+            >
+              <option value="FIXED">Fixed amount</option>
+              <option value="PERCENTAGE">Percentage</option>
+            </select>
+          </FieldGroup>
+          <FieldGroup>
+            <Label htmlFor="allocation-value">
+              {method === 'FIXED' ? 'Amount (NGN)' : 'Percentage of salary'}
+            </Label>
+            <Input
+              id="allocation-value"
+              inputMode="decimal"
+              placeholder={method === 'FIXED' ? '1000.00' : '10'}
+              {...form.register('amount')}
+            />
+            {form.formState.errors.amount && (
+              <p className="m-0 text-xs text-rose-700" role="alert">
+                {form.formState.errors.amount.message}
+              </p>
+            )}
+          </FieldGroup>
+        </div>
+
+        <p className="m-0 text-xs leading-5 text-[#7c8792]">
+          Percentage rules use the original salary amount. Fixed amounts are allocated in full or
+          skipped if funds are insufficient.
+        </p>
+
+        {form.formState.errors.root?.server && (
+          <p className="m-0 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">
+            {form.formState.errors.root.server.message}
+          </p>
+        )}
+
+        <Button
+          className="min-h-10 w-full rounded-md bg-[#28a8f2] text-sm font-semibold hover:bg-[#168fd7]"
+          disabled={form.formState.isSubmitting || destinations.length === 0}
+        >
+          {form.formState.isSubmitting ? 'Saving rule…' : editingRule ? 'Save Changes' : 'Create Split Rule'}
+        </Button>
+      </form>
+    );
+
+  if (embedded) return formContents;
+
+  return (
+    <main className="mx-auto min-h-screen w-full max-w-[540px] px-4 py-5 sm:px-6 sm:py-8">
+      <Card>
+        <h1 className="m-0 font-arimo text-3xl font-normal text-[#18212b]">{editingRule ? 'Edit Split Rule' : 'Create Split Rule'}</h1>
+        <p className="mb-5 mt-2 text-sm leading-6 text-[#74808c]">
+          Configure where part of a confirmed salary should go.
+        </p>
+        {formContents}
       </Card>
     </main>
   );

@@ -6,5 +6,5 @@ export function toMinorUnits(value: string) {
 
 export function toBasisPoints(value: string) {
   const [whole, fraction = ''] = value.split('.');
-  return Number(whole) * 100 + Number((fraction + '00').slice(0, 2));
+  return Number(BigInt(whole) * BigInt(100) + BigInt((fraction + '00').slice(0, 2)));
 }

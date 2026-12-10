@@ -34,7 +34,7 @@ const navigation = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Transactions', href: '/transactions', icon: ArrowDownLeft },
   { label: 'My Wallet', href: '/wallets', icon: WalletCards },
-  { label: 'Split Rules', href: '#split-rules', icon: Settings2 },
+  { label: 'Split Rules', href: '/split-rules', icon: Settings2 },
 ] as const;
 
 /** Screenshot-driven home for API-backed account and financial activity. */
@@ -234,6 +234,13 @@ export function DashboardScreen() {
                     <p className="mb-1 truncate text-sm font-semibold">{email || 'Your account'}</p>
                     <p className="mt-0 text-xs text-[#7d8792]">PaySplit account</p>
                     <div className="my-3 h-px bg-[#edf0f3]" />
+                    <Link
+                      className="flex w-full items-center gap-2 py-2 text-sm text-[#53606d] hover:text-[#18212b]"
+                      href="/settings"
+                      onClick={() => setShowProfile(false)}
+                    >
+                      <Settings2 size={15} /> Profile &amp; Settings
+                    </Link>
                     <button
                       className="flex w-full items-center gap-2 py-2 text-left text-sm text-[#53606d] hover:text-[#18212b]"
                       onClick={signOut}

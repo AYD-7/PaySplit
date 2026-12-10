@@ -1,4 +1,4 @@
-import { SplitDestinationType } from '../../generated/prisma/enums.js';
+import { PaymentStatus, SplitAllocationStatus, SplitDestinationType, TransferStatus } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 export type TransactionFilters = {
     page: number;
@@ -14,7 +14,7 @@ export declare class TransactionsService {
         items: ({
             id: string;
             type: "SALARY_RECEIPT";
-            status: import("../../generated/prisma/enums.js").PaymentStatus;
+            status: PaymentStatus;
             reference: string;
             amountMinor: string;
             currency: string;
@@ -27,7 +27,7 @@ export declare class TransactionsService {
         } | {
             id: string;
             type: "WALLET_ALLOCATION";
-            status: import("../../generated/prisma/enums.js").SplitAllocationStatus;
+            status: SplitAllocationStatus;
             reference: string;
             amountMinor: string;
             currency: string;
@@ -44,7 +44,7 @@ export declare class TransactionsService {
         } | {
             id: string;
             type: "BENEFICIARY_TRANSFER";
-            status: import("../../generated/prisma/enums.js").TransferStatus;
+            status: TransferStatus;
             reference: string;
             amountMinor: string;
             currency: string;
@@ -69,7 +69,7 @@ export declare class TransactionsService {
     get(userId: string, id: string): Promise<{
         id: string;
         type: "SALARY_RECEIPT";
-        status: import("../../generated/prisma/enums.js").PaymentStatus;
+        status: PaymentStatus;
         reference: string;
         amountMinor: string;
         currency: string;
@@ -89,13 +89,13 @@ export declare class TransactionsService {
                 destinationType: SplitDestinationType;
                 destinationId: string;
                 destinationName: string;
-                status: import("../../generated/prisma/enums.js").SplitAllocationStatus;
+                status: SplitAllocationStatus;
                 requestedMinor: string;
                 allocatedMinor: string;
                 reason: string | null;
                 ledgerReference: string | undefined;
                 transferId: string | undefined;
-                transferStatus: import("../../generated/prisma/enums.js").TransferStatus | undefined;
+                transferStatus: TransferStatus | undefined;
                 transferReference: string | null | undefined;
             }[];
             destinationId?: undefined;
@@ -119,7 +119,7 @@ export declare class TransactionsService {
     } | {
         id: string;
         type: "WALLET_ALLOCATION";
-        status: import("../../generated/prisma/enums.js").SplitAllocationStatus;
+        status: SplitAllocationStatus;
         reference: string;
         amountMinor: string;
         currency: string;
@@ -153,7 +153,7 @@ export declare class TransactionsService {
     } | {
         id: string;
         type: "BENEFICIARY_TRANSFER";
-        status: import("../../generated/prisma/enums.js").TransferStatus;
+        status: TransferStatus;
         reference: string;
         amountMinor: string;
         currency: string;
@@ -168,7 +168,7 @@ export declare class TransactionsService {
             requiresReconciliation: boolean;
             ledgerTransactionId: string | null;
             settlementLedgerTransactionId: string | null;
-            paymentStatus: import("../../generated/prisma/enums.js").PaymentStatus;
+            paymentStatus: PaymentStatus;
             beneficiary: {
                 id: string;
                 name: string;

@@ -7,7 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 let UsersService = class UsersService {
     prisma;
@@ -29,7 +29,60 @@ let UsersService = class UsersService {
             update: {},
             select: { firstName: true, lastName: true, phone: true },
         });
-        return { ...user, firstName: profile.firstName };
+        return { ...user, ...profile };
+    }
+    async getProfile(userId) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+                email: true,
+                profile: {
+                    select: {
+                        firstName: true,
+                        lastName: true,
+                        phone: true,
+                        country: true,
+                    },
+                },
+            },
+        });
+        if (!user)
+            throw new NotFoundException('User not found');
+        return {
+            email: user.email,
+            firstName: user.profile?.firstName ?? null,
+            lastName: user.profile?.lastName ?? null,
+            phone: user.profile?.phone ?? null,
+            country: user.profile?.country ?? 'NG',
+        };
+    }
+    async updateProfile(userId, input) {
+        return this.prisma.userProfile.upsert({
+            where: { userId },
+            create: { userId, ...input },
+            update: input,
+            select: {
+                firstName: true,
+                lastName: true,
+                phone: true,
+                country: true,
+            },
+        });
+    }
+    async getNotificationPreferences(userId) {
+        const profile = await this.prisma.userProfile.findUnique({
+            where: { userId },
+            select: { salaryNotifications: true, transferNotifications: true },
+        });
+        return profile ?? { salaryNotifications: true, transferNotifications: true };
+    }
+    async updateNotificationPreferences(userId, input) {
+        return this.prisma.userProfile.upsert({
+            where: { userId },
+            create: { userId, ...input },
+            update: input,
+            select: { salaryNotifications: true, transferNotifications: true },
+        });
     }
 };
 UsersService = __decorate([

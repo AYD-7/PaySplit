@@ -71,8 +71,38 @@ export declare class SplitRulesController {
         walletId: string | null;
         beneficiaryId: string | null;
     }>;
+    update(user: AuthenticatedUser, id: string, body: CreateSplitRuleInput): Promise<{
+        fixedMinor: string | null;
+        wallet: {
+            id: string;
+            name: string;
+        } | null;
+        beneficiary: {
+            id: string;
+            name: string;
+        } | null;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        isActive: boolean;
+        name: string;
+        method: import("../../generated/prisma/enums.js").SplitMethod;
+        percentageBps: number | null;
+        priority: number;
+        walletId: string | null;
+        beneficiaryId: string | null;
+    }>;
     pause(user: AuthenticatedUser, id: string): Promise<{
         id: string;
         isActive: boolean;
+    }>;
+    resume(user: AuthenticatedUser, id: string): Promise<{
+        id: string;
+        isActive: boolean;
+    }>;
+    remove(user: AuthenticatedUser, id: string): Promise<{
+        id: string;
+        deleted: boolean;
     }>;
 }

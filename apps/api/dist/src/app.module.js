@@ -21,6 +21,7 @@ import { TransactionsModule } from './transactions/transactions.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { AdminModule } from './admin/admin.module.js';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 let AppModule = class AppModule {
 };
@@ -44,6 +45,7 @@ AppModule = __decorate([
             KycModule,
             NotificationsModule,
             DashboardModule,
+            AdminModule,
             HealthModule,
         ],
         controllers: [AppController],

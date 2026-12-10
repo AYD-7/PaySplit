@@ -10,7 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards, } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -24,6 +24,11 @@ let WalletsController = class WalletsController {
     }
     list(user) {
         return this.wallets.list(user.id);
+    }
+    activity(user, id, page = 1, limit = 25) {
+        if (page < 1 || limit < 1 || limit > 100)
+            throw new BadRequestException('page must be positive and limit must be between 1 and 100');
+        return this.wallets.activity(user.id, id, page, limit);
     }
     create(user, body) {
         return this.wallets.create(user.id, body);
@@ -48,6 +53,16 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], WalletsController.prototype, "list", null);
+__decorate([
+    Get(':id/activity'),
+    __param(0, CurrentUser()),
+    __param(1, Param('id')),
+    __param(2, Query('page', new ParseIntPipe({ optional: true }))),
+    __param(3, Query('limit', new ParseIntPipe({ optional: true }))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object, Object]),
+    __metadata("design:returntype", void 0)
+], WalletsController.prototype, "activity", null);
 __decorate([
     Post(),
     ApiOperation({ summary: 'Create a Wallet' }),

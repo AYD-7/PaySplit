@@ -140,7 +140,7 @@ function WalletDetailNavigation() {
           </Link>
           <Link
             className="border-b-2 border-transparent px-3 py-5 text-[13px] text-[#7d8792] no-underline"
-            href="/dashboard#split-rules"
+            href="/split-rules"
           >
             Split Rules
           </Link>
@@ -174,7 +174,7 @@ function WalletDetailNavigation() {
         </Link>
         <Link
           className="whitespace-nowrap px-3 py-3 text-xs text-[#66727e] no-underline"
-          href="/dashboard#split-rules"
+          href="/split-rules"
         >
           Split Rules
         </Link>

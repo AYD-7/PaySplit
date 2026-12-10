@@ -10,7 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -28,8 +28,17 @@ let SplitRulesController = class SplitRulesController {
     create(user, body) {
         return this.rules.create(user.id, body);
     }
+    update(user, id, body) {
+        return this.rules.update(user.id, id, body);
+    }
     pause(user, id) {
         return this.rules.pause(user.id, id);
+    }
+    resume(user, id) {
+        return this.rules.resume(user.id, id);
+    }
+    remove(user, id) {
+        return this.rules.remove(user.id, id);
     }
 };
 __decorate([
@@ -49,6 +58,15 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], SplitRulesController.prototype, "create", null);
 __decorate([
+    Patch(':id'),
+    __param(0, CurrentUser()),
+    __param(1, Param('id')),
+    __param(2, Body(new ZodValidationPipe(createSplitRuleSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], SplitRulesController.prototype, "update", null);
+__decorate([
     Patch(':id/pause'),
     __param(0, CurrentUser()),
     __param(1, Param('id')),
@@ -56,6 +74,22 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], SplitRulesController.prototype, "pause", null);
+__decorate([
+    Patch(':id/resume'),
+    __param(0, CurrentUser()),
+    __param(1, Param('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], SplitRulesController.prototype, "resume", null);
+__decorate([
+    Delete(':id'),
+    __param(0, CurrentUser()),
+    __param(1, Param('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], SplitRulesController.prototype, "remove", null);
 SplitRulesController = __decorate([
     ApiTags('Split rules'),
     ApiBearerAuth(),

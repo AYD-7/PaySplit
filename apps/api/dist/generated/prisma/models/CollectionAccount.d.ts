@@ -485,9 +485,6 @@ export type CollectionAccountUncheckedUpdateOneWithoutUserNestedInput = {
 export type EnumCollectionAccountStatusFieldUpdateOperationsInput = {
     set?: $Enums.CollectionAccountStatus;
 };
-export type BoolFieldUpdateOperationsInput = {
-    set?: boolean;
-};
 export type CollectionAccountCreateNestedOneWithoutSalaryReceiptsInput = {
     create?: Prisma.XOR<Prisma.CollectionAccountCreateWithoutSalaryReceiptsInput, Prisma.CollectionAccountUncheckedCreateWithoutSalaryReceiptsInput>;
     connectOrCreate?: Prisma.CollectionAccountCreateOrConnectWithoutSalaryReceiptsInput;

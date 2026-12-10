@@ -54,6 +54,8 @@ export declare const UserProfileScalarFieldEnum: {
     readonly lastName: "lastName";
     readonly phone: "phone";
     readonly country: "country";
+    readonly salaryNotifications: "salaryNotifications";
+    readonly transferNotifications: "transferNotifications";
     readonly createdAt: "createdAt";
     readonly updatedAt: "updatedAt";
 };

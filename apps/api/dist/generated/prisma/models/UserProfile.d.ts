@@ -13,6 +13,8 @@ export type UserProfileMinAggregateOutputType = {
     lastName: string | null;
     phone: string | null;
     country: string | null;
+    salaryNotifications: boolean | null;
+    transferNotifications: boolean | null;
     createdAt: Date | null;
     updatedAt: Date | null;
 };
@@ -23,6 +25,8 @@ export type UserProfileMaxAggregateOutputType = {
     lastName: string | null;
     phone: string | null;
     country: string | null;
+    salaryNotifications: boolean | null;
+    transferNotifications: boolean | null;
     createdAt: Date | null;
     updatedAt: Date | null;
 };
@@ -33,6 +37,8 @@ export type UserProfileCountAggregateOutputType = {
     lastName: number;
     phone: number;
     country: number;
+    salaryNotifications: number;
+    transferNotifications: number;
     createdAt: number;
     updatedAt: number;
     _all: number;
@@ -44,6 +50,8 @@ export type UserProfileMinAggregateInputType = {
     lastName?: true;
     phone?: true;
     country?: true;
+    salaryNotifications?: true;
+    transferNotifications?: true;
     createdAt?: true;
     updatedAt?: true;
 };
@@ -54,6 +62,8 @@ export type UserProfileMaxAggregateInputType = {
     lastName?: true;
     phone?: true;
     country?: true;
+    salaryNotifications?: true;
+    transferNotifications?: true;
     createdAt?: true;
     updatedAt?: true;
 };
@@ -64,6 +74,8 @@ export type UserProfileCountAggregateInputType = {
     lastName?: true;
     phone?: true;
     country?: true;
+    salaryNotifications?: true;
+    transferNotifications?: true;
     createdAt?: true;
     updatedAt?: true;
     _all?: true;
@@ -99,6 +111,8 @@ export type UserProfileGroupByOutputType = {
     lastName: string | null;
     phone: string | null;
     country: string;
+    salaryNotifications: boolean;
+    transferNotifications: boolean;
     createdAt: Date;
     updatedAt: Date;
     _count: UserProfileCountAggregateOutputType | null;
@@ -118,6 +132,8 @@ export type UserProfileWhereInput = {
     lastName?: Prisma.StringNullableFilter<"UserProfile"> | string | null;
     phone?: Prisma.StringNullableFilter<"UserProfile"> | string | null;
     country?: Prisma.StringFilter<"UserProfile"> | string;
+    salaryNotifications?: Prisma.BoolFilter<"UserProfile"> | boolean;
+    transferNotifications?: Prisma.BoolFilter<"UserProfile"> | boolean;
     createdAt?: Prisma.DateTimeFilter<"UserProfile"> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<"UserProfile"> | Date | string;
     user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>;
@@ -129,6 +145,8 @@ export type UserProfileOrderByWithRelationInput = {
     lastName?: Prisma.SortOrderInput | Prisma.SortOrder;
     phone?: Prisma.SortOrderInput | Prisma.SortOrder;
     country?: Prisma.SortOrder;
+    salaryNotifications?: Prisma.SortOrder;
+    transferNotifications?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
     user?: Prisma.UserOrderByWithRelationInput;
@@ -143,6 +161,8 @@ export type UserProfileWhereUniqueInput = Prisma.AtLeast<{
     lastName?: Prisma.StringNullableFilter<"UserProfile"> | string | null;
     phone?: Prisma.StringNullableFilter<"UserProfile"> | string | null;
     country?: Prisma.StringFilter<"UserProfile"> | string;
+    salaryNotifications?: Prisma.BoolFilter<"UserProfile"> | boolean;
+    transferNotifications?: Prisma.BoolFilter<"UserProfile"> | boolean;
     createdAt?: Prisma.DateTimeFilter<"UserProfile"> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<"UserProfile"> | Date | string;
     user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>;
@@ -154,6 +174,8 @@ export type UserProfileOrderByWithAggregationInput = {
     lastName?: Prisma.SortOrderInput | Prisma.SortOrder;
     phone?: Prisma.SortOrderInput | Prisma.SortOrder;
     country?: Prisma.SortOrder;
+    salaryNotifications?: Prisma.SortOrder;
+    transferNotifications?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
     _count?: Prisma.UserProfileCountOrderByAggregateInput;
@@ -170,6 +192,8 @@ export type UserProfileScalarWhereWithAggregatesInput = {
     lastName?: Prisma.StringNullableWithAggregatesFilter<"UserProfile"> | string | null;
     phone?: Prisma.StringNullableWithAggregatesFilter<"UserProfile"> | string | null;
     country?: Prisma.StringWithAggregatesFilter<"UserProfile"> | string;
+    salaryNotifications?: Prisma.BoolWithAggregatesFilter<"UserProfile"> | boolean;
+    transferNotifications?: Prisma.BoolWithAggregatesFilter<"UserProfile"> | boolean;
     createdAt?: Prisma.DateTimeWithAggregatesFilter<"UserProfile"> | Date | string;
     updatedAt?: Prisma.DateTimeWithAggregatesFilter<"UserProfile"> | Date | string;
 };
@@ -179,6 +203,8 @@ export type UserProfileCreateInput = {
     lastName?: string | null;
     phone?: string | null;
     country?: string;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: Date | string;
     updatedAt?: Date | string;
     user: Prisma.UserCreateNestedOneWithoutProfileInput;
@@ -190,6 +216,8 @@ export type UserProfileUncheckedCreateInput = {
     lastName?: string | null;
     phone?: string | null;
     country?: string;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: Date | string;
     updatedAt?: Date | string;
 };
@@ -199,6 +227,8 @@ export type UserProfileUpdateInput = {
     lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     country?: Prisma.StringFieldUpdateOperationsInput | string;
+    salaryNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    transferNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     user?: Prisma.UserUpdateOneRequiredWithoutProfileNestedInput;
@@ -210,6 +240,8 @@ export type UserProfileUncheckedUpdateInput = {
     lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     country?: Prisma.StringFieldUpdateOperationsInput | string;
+    salaryNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    transferNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -220,6 +252,8 @@ export type UserProfileCreateManyInput = {
     lastName?: string | null;
     phone?: string | null;
     country?: string;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: Date | string;
     updatedAt?: Date | string;
 };
@@ -229,6 +263,8 @@ export type UserProfileUpdateManyMutationInput = {
     lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     country?: Prisma.StringFieldUpdateOperationsInput | string;
+    salaryNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    transferNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -239,6 +275,8 @@ export type UserProfileUncheckedUpdateManyInput = {
     lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     country?: Prisma.StringFieldUpdateOperationsInput | string;
+    salaryNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    transferNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -253,6 +291,8 @@ export type UserProfileCountOrderByAggregateInput = {
     lastName?: Prisma.SortOrder;
     phone?: Prisma.SortOrder;
     country?: Prisma.SortOrder;
+    salaryNotifications?: Prisma.SortOrder;
+    transferNotifications?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
 };
@@ -263,6 +303,8 @@ export type UserProfileMaxOrderByAggregateInput = {
     lastName?: Prisma.SortOrder;
     phone?: Prisma.SortOrder;
     country?: Prisma.SortOrder;
+    salaryNotifications?: Prisma.SortOrder;
+    transferNotifications?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
 };
@@ -273,6 +315,8 @@ export type UserProfileMinOrderByAggregateInput = {
     lastName?: Prisma.SortOrder;
     phone?: Prisma.SortOrder;
     country?: Prisma.SortOrder;
+    salaryNotifications?: Prisma.SortOrder;
+    transferNotifications?: Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
 };
@@ -307,12 +351,17 @@ export type UserProfileUncheckedUpdateOneWithoutUserNestedInput = {
 export type NullableStringFieldUpdateOperationsInput = {
     set?: string | null;
 };
+export type BoolFieldUpdateOperationsInput = {
+    set?: boolean;
+};
 export type UserProfileCreateWithoutUserInput = {
     id?: string;
     firstName?: string | null;
     lastName?: string | null;
     phone?: string | null;
     country?: string;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: Date | string;
     updatedAt?: Date | string;
 };
@@ -322,6 +371,8 @@ export type UserProfileUncheckedCreateWithoutUserInput = {
     lastName?: string | null;
     phone?: string | null;
     country?: string;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: Date | string;
     updatedAt?: Date | string;
 };
@@ -344,6 +395,8 @@ export type UserProfileUpdateWithoutUserInput = {
     lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     country?: Prisma.StringFieldUpdateOperationsInput | string;
+    salaryNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    transferNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -353,6 +406,8 @@ export type UserProfileUncheckedUpdateWithoutUserInput = {
     lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     country?: Prisma.StringFieldUpdateOperationsInput | string;
+    salaryNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+    transferNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -363,6 +418,8 @@ export type UserProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalA
     lastName?: boolean;
     phone?: boolean;
     country?: boolean;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
     user?: boolean | Prisma.UserDefaultArgs<ExtArgs>;
@@ -374,6 +431,8 @@ export type UserProfileSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
     lastName?: boolean;
     phone?: boolean;
     country?: boolean;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
     user?: boolean | Prisma.UserDefaultArgs<ExtArgs>;
@@ -385,6 +444,8 @@ export type UserProfileSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
     lastName?: boolean;
     phone?: boolean;
     country?: boolean;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
     user?: boolean | Prisma.UserDefaultArgs<ExtArgs>;
@@ -396,10 +457,12 @@ export type UserProfileSelectScalar = {
     lastName?: boolean;
     phone?: boolean;
     country?: boolean;
+    salaryNotifications?: boolean;
+    transferNotifications?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
 };
-export type UserProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "firstName" | "lastName" | "phone" | "country" | "createdAt" | "updatedAt", ExtArgs["result"]["userProfile"]>;
+export type UserProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "firstName" | "lastName" | "phone" | "country" | "salaryNotifications" | "transferNotifications" | "createdAt" | "updatedAt", ExtArgs["result"]["userProfile"]>;
 export type UserProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     user?: boolean | Prisma.UserDefaultArgs<ExtArgs>;
 };
@@ -421,6 +484,8 @@ export type $UserProfilePayload<ExtArgs extends runtime.Types.Extensions.Interna
         lastName: string | null;
         phone: string | null;
         country: string;
+        salaryNotifications: boolean;
+        transferNotifications: boolean;
         createdAt: Date;
         updatedAt: Date;
     }, ExtArgs["result"]["userProfile"]>;
@@ -487,6 +552,8 @@ export interface UserProfileFieldRefs {
     readonly lastName: Prisma.FieldRef<"UserProfile", 'String'>;
     readonly phone: Prisma.FieldRef<"UserProfile", 'String'>;
     readonly country: Prisma.FieldRef<"UserProfile", 'String'>;
+    readonly salaryNotifications: Prisma.FieldRef<"UserProfile", 'Boolean'>;
+    readonly transferNotifications: Prisma.FieldRef<"UserProfile", 'Boolean'>;
     readonly createdAt: Prisma.FieldRef<"UserProfile", 'DateTime'>;
     readonly updatedAt: Prisma.FieldRef<"UserProfile", 'DateTime'>;
 }

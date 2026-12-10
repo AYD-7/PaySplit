@@ -28,7 +28,7 @@ const navigation = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Transactions', href: '/transactions', icon: ArrowDownLeft },
   { label: 'My Wallet', href: '/wallets', icon: WalletCards },
-  { label: 'Split Rules', href: '/dashboard#split-rules', icon: Settings2 },
+  { label: 'Split Rules', href: '/split-rules', icon: Settings2 },
 ] as const;
 
 const cardStyles = [

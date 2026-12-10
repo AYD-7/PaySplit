@@ -1573,6 +1573,8 @@ export declare const UserProfileScalarFieldEnum: {
     readonly lastName: "lastName";
     readonly phone: "phone";
     readonly country: "country";
+    readonly salaryNotifications: "salaryNotifications";
+    readonly transferNotifications: "transferNotifications";
     readonly createdAt: "createdAt";
     readonly updatedAt: "updatedAt";
 };
@@ -1829,11 +1831,11 @@ export type EnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 export type ListEnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserRole[]'>;
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>;
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>;
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>;
 export type EnumKycStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'KycStatus'>;
 export type ListEnumKycStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'KycStatus[]'>;
 export type EnumCollectionAccountStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionAccountStatus'>;
 export type ListEnumCollectionAccountStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionAccountStatus[]'>;
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>;
 export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>;
 export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>;
 export type EnumSplitMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SplitMethod'>;

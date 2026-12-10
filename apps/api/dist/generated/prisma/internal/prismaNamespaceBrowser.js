@@ -49,6 +49,8 @@ export const UserProfileScalarFieldEnum = {
     lastName: 'lastName',
     phone: 'phone',
     country: 'country',
+    salaryNotifications: 'salaryNotifications',
+    transferNotifications: 'transferNotifications',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
 };
