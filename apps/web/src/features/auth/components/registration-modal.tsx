@@ -1,18 +1,24 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, X } from 'lucide-react';
+import { Check, Eye, EyeOff, X } from 'lucide-react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import type { User } from '@supabase/supabase-js';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiRequest } from '@/lib/api/client';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import type { KycStatus } from '@/features/kyc/types';
+import { registrationSchema, type RegistrationValues } from '@/features/auth/schemas/registration.schema';
+import { createSupabaseAccount } from '@/features/auth/services/registration.service';
+import { createSubmissionLock } from '@/features/auth/services/submission-lock';
+import { registrationErrorMessage } from '@/features/auth/services/registration-error';
 
 type RegistrationModalProps = {
   isOpen: boolean;
@@ -43,6 +49,20 @@ export function RegistrationModal({
 }: RegistrationModalProps) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
+  const registrationForm = useForm<RegistrationValues>({
+    resolver: zodResolver(registrationSchema),
+    defaultValues: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '' },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+  });
+  const {
+    handleSubmit: handleRegistrationFormSubmit,
+    register: registerRegistrationField,
+    reset: resetRegistrationForm,
+    setError: setRegistrationError,
+    setValue: setRegistrationValue,
+    formState: registrationFormState,
+  } = registrationForm;
   const [view, setView] = useState<RegistrationView>('create');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -55,6 +75,8 @@ export function RegistrationModal({
   const [isWorking, setIsWorking] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
   const [isClosing, setIsClosing] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const backgroundState = useRef<{
     wasInert: boolean;
     ariaHidden: string | null;
@@ -62,13 +84,16 @@ export function RegistrationModal({
   } | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const firstNameRef = useRef<HTMLInputElement>(null);
+  const [registrationSubmissionLock] = useState(createSubmissionLock);
   const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const close = useCallback(() => {
     if (isWorking) return;
+    setRegistrationValue('password', '');
+    setRegistrationValue('confirmPassword', '');
     setIsClosing(true);
     onClose();
-  }, [isWorking, onClose]);
+  }, [isWorking, onClose, setRegistrationValue]);
 
   const finishVerifiedSession = useCallback(async () => {
     setIsWorking(true);
@@ -105,6 +130,7 @@ export function RegistrationModal({
     }
     document.body.style.overflow = 'hidden';
     if (view === 'create') firstNameRef.current?.focus();
+    if (view === 'verify') codeRefs.current[0]?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !isWorking) close();
@@ -171,24 +197,26 @@ export function RegistrationModal({
       .then((result: { data: { user: User | null }; error: Error | null }) => {
         const { data, error } = result;
         if (!active || error || !data.user?.email_confirmed_at) return;
-        setEmail(data.user.email ?? '');
-        setFirstName(
-          typeof data.user.user_metadata?.first_name === 'string'
-            ? data.user.user_metadata.first_name
-            : '',
-        );
-        setLastName(
-          typeof data.user.user_metadata?.last_name === 'string'
-            ? data.user.user_metadata.last_name
-            : '',
-        );
+        const verifiedEmail = data.user.email ?? '';
+        const verifiedFirstName = typeof data.user.user_metadata?.first_name === 'string'
+          ? data.user.user_metadata.first_name
+          : '';
+        const verifiedLastName = typeof data.user.user_metadata?.last_name === 'string'
+          ? data.user.user_metadata.last_name
+          : '';
+        setEmail(verifiedEmail);
+        setFirstName(verifiedFirstName);
+        setLastName(verifiedLastName);
+        setRegistrationValue('email', verifiedEmail);
+        setRegistrationValue('firstName', verifiedFirstName);
+        setRegistrationValue('lastName', verifiedLastName);
         void finishVerifiedSession();
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [finishVerifiedSession, isOpen]);
+  }, [finishVerifiedSession, isOpen, setRegistrationValue]);
 
   const restoreBackground = () => {
     const previous = backgroundState.current;
@@ -205,44 +233,50 @@ export function RegistrationModal({
     if (isClosing) triggerRef.current?.focus();
   };
 
-  const submitRegistration = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submitRegistration = handleRegistrationFormSubmit(async (values) => {
+    if (isWorking) return;
     setErrorMessage('');
     setStatusMessage('');
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!firstName.trim() || !lastName.trim()) {
-      setErrorMessage('Enter your first and last name.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setErrorMessage('Enter a valid email address.');
-      return;
-    }
-
+    const normalizedEmail = values.email.trim().toLowerCase();
     setEmail(normalizedEmail);
+    setFirstName(values.firstName);
+    setLastName(values.lastName);
     setIsWorking(true);
     try {
-      const { error } = await getSupabaseBrowserClient().auth.signInWithOtp({
+      const { error } = await createSupabaseAccount(getSupabaseBrowserClient(), {
         email: normalizedEmail,
-        options: {
-          shouldCreateUser: true,
-          data: { first_name: firstName.trim(), last_name: lastName.trim() },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/?auth=register')}`,
-        },
+        password: values.password,
+        confirmPassword: values.confirmPassword,
+        firstName: values.firstName,
+        lastName: values.lastName,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/?auth=register')}`,
       });
       if (error) throw error;
+      resetRegistrationForm({
+        firstName: values.firstName,
+        lastName: values.lastName,
+        email: normalizedEmail,
+        password: '',
+        confirmPassword: '',
+      });
       setCode(Array(6).fill(''));
       setResendSeconds(60);
       setStatusMessage('');
       setView('verify');
-      window.setTimeout(() => codeRefs.current[0]?.focus(), 50);
-    } catch {
-      setErrorMessage(
-        'We could not send a confirmation code. Check your email address and try again.',
-      );
+    } catch (cause) {
+      const safeError = registrationErrorMessage(cause);
+      if (safeError.field) {
+        setRegistrationError(safeError.field, { type: 'server', message: safeError.message });
+      } else {
+        setErrorMessage(safeError.message);
+      }
     } finally {
       setIsWorking(false);
     }
+  });
+  const handleRegistrationSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void registrationSubmissionLock.run(() => submitRegistration(event));
   };
 
   const verifyEmail = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -258,7 +292,7 @@ export function RegistrationModal({
       const { error } = await getSupabaseBrowserClient().auth.verifyOtp({
         email,
         token,
-        type: 'email',
+        type: 'signup',
       });
       if (error) throw error;
       await finishVerifiedSession();
@@ -316,6 +350,15 @@ export function RegistrationModal({
   const animation = reducedMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' as const };
   const displayName = [firstName, lastName].filter(Boolean).join(' ') || 'there';
   const isApproved = kyc?.status === 'APPROVED';
+  const firstNameField = registerRegistrationField('firstName', {
+    onChange: (event) => setFirstName(event.target.value),
+  });
+  const lastNameField = registerRegistrationField('lastName', {
+    onChange: (event) => setLastName(event.target.value),
+  });
+  const emailField = registerRegistrationField('email', {
+    onChange: (event) => setEmail(event.target.value),
+  });
 
   return (
     <AnimatePresence
@@ -369,7 +412,7 @@ export function RegistrationModal({
                 <p className="text-center text-[13px] leading-5 text-[#778391]">
                   Enter your details to create an account
                 </p>
-                <form className="mt-3 grid gap-2.5" noValidate onSubmit={submitRegistration}>
+                <form className="mt-3 grid gap-2.5" noValidate onSubmit={handleRegistrationSubmit}>
                   <div className="grid grid-cols-2 gap-2.5">
                     <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
                       First Name
@@ -377,12 +420,16 @@ export function RegistrationModal({
                         autoComplete="given-name"
                         className="min-h-[42px] rounded-[7px] border-[#dfe5eb] px-2.5 py-2 text-[15px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
                         maxLength={80}
-                        onChange={(event) => setFirstName(event.target.value)}
+                        {...firstNameField}
                         placeholder="Enter first name"
-                        ref={firstNameRef}
-                        required
-                        value={firstName}
+                        ref={(element) => {
+                          firstNameRef.current = element;
+                          firstNameField.ref(element);
+                        }}
+                        aria-describedby={registrationFormState.errors.firstName ? 'registration-first-name-error' : undefined}
+                        aria-invalid={!!registrationFormState.errors.firstName}
                       />
+                      {registrationFormState.errors.firstName && <p className="text-[12px] text-danger" id="registration-first-name-error">{registrationFormState.errors.firstName.message}</p>}
                     </label>
                     <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
                       Last Name
@@ -390,11 +437,12 @@ export function RegistrationModal({
                         autoComplete="family-name"
                         className="min-h-[42px] rounded-[7px] border-[#dfe5eb] px-2.5 py-2 text-[15px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
                         maxLength={80}
-                        onChange={(event) => setLastName(event.target.value)}
+                        {...lastNameField}
                         placeholder="Enter last name"
-                        required
-                        value={lastName}
+                        aria-describedby={registrationFormState.errors.lastName ? 'registration-last-name-error' : undefined}
+                        aria-invalid={!!registrationFormState.errors.lastName}
                       />
+                      {registrationFormState.errors.lastName && <p className="text-[12px] text-danger" id="registration-last-name-error">{registrationFormState.errors.lastName.message}</p>}
                     </label>
                   </div>
                   <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
@@ -402,13 +450,50 @@ export function RegistrationModal({
                     <Input
                       autoComplete="email"
                       className="min-h-[42px] rounded-[7px] border-[#dfe5eb] px-2.5 py-2 text-[15px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
-                      onChange={(event) => setEmail(event.target.value)}
+                      {...emailField}
                       placeholder="Enter your email address"
-                      required
                       type="email"
-                      value={email}
+                      aria-describedby={registrationFormState.errors.email ? 'registration-email-error' : undefined}
+                      aria-invalid={!!registrationFormState.errors.email}
                     />
                   </label>
+                  {registrationFormState.errors.email && <p className="text-[12px] text-danger" id="registration-email-error">{registrationFormState.errors.email.message}</p>}
+                  <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
+                    Password
+                    <span className="relative block">
+                      <Input
+                        autoComplete="new-password"
+                        className="min-h-[42px] rounded-[7px] border-[#dfe5eb] px-2.5 py-2 pr-10 text-[15px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
+                        placeholder="Create a password"
+                        type={showPassword ? 'text' : 'password'}
+                        aria-describedby={registrationFormState.errors.password ? 'registration-password-error' : 'registration-password-hint'}
+                        aria-invalid={!!registrationFormState.errors.password}
+                        {...registerRegistrationField('password')}
+                      />
+                      <button aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-2 flex w-8 items-center justify-center text-[#667382]" onClick={() => setShowPassword((visible) => !visible)} type="button">
+                        {showPassword ? <EyeOff aria-hidden="true" className="size-4"/> : <Eye aria-hidden="true" className="size-4"/>}
+                      </button>
+                    </span>
+                  </label>
+                  {registrationFormState.errors.password ? <p className="text-[12px] text-danger" id="registration-password-error">{registrationFormState.errors.password.message}</p> : <p className="-mt-1 text-[11px] text-[#778391]" id="registration-password-hint">Use at least 8 characters.</p>}
+                  <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
+                    Confirm Password
+                    <span className="relative block">
+                      <Input
+                        autoComplete="new-password"
+                        className="min-h-[42px] rounded-[7px] border-[#dfe5eb] px-2.5 py-2 pr-10 text-[15px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
+                        placeholder="Confirm your password"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        aria-describedby={registrationFormState.errors.confirmPassword ? 'registration-confirm-password-error' : undefined}
+                        aria-invalid={!!registrationFormState.errors.confirmPassword}
+                        {...registerRegistrationField('confirmPassword')}
+                      />
+                      <button aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} className="absolute inset-y-0 right-2 flex w-8 items-center justify-center text-[#667382]" onClick={() => setShowConfirmPassword((visible) => !visible)} type="button">
+                        {showConfirmPassword ? <EyeOff aria-hidden="true" className="size-4"/> : <Eye aria-hidden="true" className="size-4"/>}
+                      </button>
+                    </span>
+                  </label>
+                  {registrationFormState.errors.confirmPassword && <p className="text-[12px] text-danger" id="registration-confirm-password-error">{registrationFormState.errors.confirmPassword.message}</p>}
                   {errorMessage && (
                     <p className="text-[13px] text-danger" role="alert">
                       {errorMessage}
@@ -416,9 +501,9 @@ export function RegistrationModal({
                   )}
                   <Button
                     className="mt-1 min-h-[44px] rounded-[7px] bg-landing-blue text-[15px] font-medium hover:bg-landing-blue/90"
-                    disabled={isWorking}
+                    disabled={isWorking || registrationFormState.isSubmitting}
                   >
-                    {isWorking ? 'Sending code…' : 'Confirm'}
+                    {isWorking || registrationFormState.isSubmitting ? 'Creating account…' : 'Confirm'}
                   </Button>
                 </form>
                 <p className="mt-3 text-center text-[13px] text-[#778391]">

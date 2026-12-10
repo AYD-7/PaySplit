@@ -4,17 +4,19 @@ Updated 9 December 2026.
 
 ## Registration flow
 
-The registration modal uses Supabase Auth email OTP. It collects a first name, last name, and
-email address, then verifies the six-digit email code with Supabase. After verification, the web app
-calls `/auth/me` to provision/load the application user and `/kyc/status` to load the trusted KYC
-state. The welcome screen does not mark email or identity verification complete from local UI state.
+The registration modal collects a first name, last name, email address, password, and password
+confirmation. The password must contain at least eight characters, matching the existing password
+recovery policy. Supabase Auth receives the email, password, and profile-name metadata; the
+confirmation value is used only for client-side validation and is never sent. Supabase sends the
+signup confirmation code, which the user verifies before the web app calls `/auth/me` to
+provision/load the application user and `/kyc/status` to load trusted KYC state.
 
 Phone-number registration is not enabled: the application user model currently requires an email,
 and no SMS provider is configured. The registration screen therefore asks for an email address.
 
-Existing password sign-in remains available. Email OTP registration creates an account without a
-password; a user who wants to sign in with a password can use **Forgot password?** once to set one
-through the existing Supabase recovery flow.
+Existing password sign-in remains available. Passwords are handled by Supabase Auth and are not
+stored in the PaySplit database or browser storage. The existing **Forgot password?** recovery flow
+remains available for resetting them.
 
 The API verifies Supabase access tokens and rejects users whose email is not confirmed. KYC status
 and financial eligibility remain separate; the existing API KYC guard continues to block restricted
@@ -25,9 +27,8 @@ financial operations until a trusted provider result marks the user approved.
 Configure these values in the Supabase Dashboard for the same project used by both apps:
 
 1. In **Authentication → Providers → Email**, enable email sign-in and require email confirmation.
-2. In **Authentication → URL Configuration**, set the production Site URL and add local and
-   production callback URLs ending in `/auth/callback?next=/register`. Keep the recovery callback
-   `/auth/callback?next=/recover` in the redirect allow-list as well.
+2. In **Authentication → URL Configuration**, set the production Site URL and allow the local and
+   production `/auth/callback` URLs used by signup and recovery redirects.
 3. In **Authentication → Email Templates → Confirm signup**, use Supabase's `{{ .Token }}` variable
    to deliver the six-digit code. The callback also accepts Supabase-managed confirmation links for
    deployments that choose the `{{ .ConfirmationURL }}` template.
