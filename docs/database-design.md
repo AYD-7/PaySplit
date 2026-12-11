@@ -1,44 +1,80 @@
-# Database design and migrations
+# Database and financial design
 
-The Prisma 7 schema is in `apps/api/prisma/schema.prisma`. Prisma CLI loads `DIRECT_URL` through
-`apps/api/prisma7.config.ts`; the running API uses `DATABASE_URL` with `@prisma/adapter-pg`.
+The PostgreSQL schema is defined in `apps/api/prisma/schema.prisma`. Prisma CLI reads `DIRECT_URL`
+through `apps/api/prisma7.config.ts`; the running API uses `DATABASE_URL` with the Prisma PostgreSQL
+adapter. A repository migration is not proof that the target database has applied it. Confirm the
+project identity and migration status before any deployment migration.
 
-## Financial records
+## Product and financial records
 
-- `Payment` stores normalized provider payment/transfer status and integer `amountMinor` values.
-- `SalaryReceipt` links a verified salary payment to its collection account and provider event ID.
-- `SplitExecution` is unique per salary receipt and stores the salary, allocated, and remaining
-  minor-unit totals.
-- `SplitAllocation` stores an outcome for each configured rule, including skipped reasons and ledger
-  linkage.
-- `Transfer` tracks a Beneficiary payout, provider references, reconciliation state, and
-  reservation/settlement ledger transactions.
-- `LedgerAccount`, `LedgerTransaction`, and `LedgerEntry` represent the append-only double-entry
-  record. Each posting must have equal positive debit and credit totals in one currency.
-- `WebhookEvent` records provider event identity and redacted metadata for deduplication and
-  diagnosis.
+- `User` is the application identity linked uniquely to the Supabase UUID in `authUserId`;
+  `UserProfile` stores profile and notification preferences.
+- `Wallet`, `Beneficiary`, and `SplitRule` model user destinations and ordered instructions. A
+  destination can have at most one associated split rule under the current unique constraints.
+- `CollectionAccount` holds provider account identity plus encrypted account details and a last-four
+  display value.
+- `Payment` and `SalaryReceipt` represent provider payment state and a verified incoming salary
+  receipt.
+- `SplitExecution` is unique per salary receipt; `SplitAllocation` records each rule outcome,
+  including skipped or failed allocations.
+- `Transfer` tracks the Beneficiary payout, provider references, status and reconciliation
+  requirement.
+- `LedgerAccount`, `LedgerTransaction`, and `LedgerEntry` form the append-only double-entry record.
+- `WebhookEvent` uses provider event identity for deduplication and stores only a redacted payload
+  subset.
+- `KYCVerification` stores provider reference, status, timestamps and a non-sensitive failure code.
+  The application does not persist submitted identity numbers, document images or raw KYC payloads.
 
-KYC records store provider, opaque reference, consent time, status, and a non-sensitive failure
-code. The application does not persist identity numbers or raw KYC payloads. Beneficiary account
-numbers are encrypted with AES-256-GCM; only the masked suffix is used for display.
+Beneficiary bank-account numbers are encrypted with AES-256-GCM. Only the suffix is exposed to the
+interface. The encryption key is server-only and must be backed up securely; there is no
+key-rotation procedure in the current project.
 
-## Migration state
+## Money representation and ledger
 
-Migrations are ordered in `apps/api/prisma/migrations`. `prisma migrate status` checks which
-migrations the configured database records as applied. A migration file in Git is not proof that the
-database has applied it.
+Money uses integer minor units (kobo for NGN), persisted as `BigInt` and serialized as integer
+strings at JSON boundaries. Binary floating-point arithmetic is avoided. A ledger transaction
+contains positive debit and credit entries whose totals balance in the same currency. Entries are
+not edited to represent later events; a reversal is recorded using compensating entries. Wallet
+balances are calculated from ledger entries rather than a mutable balance column.
 
-The KYC workflow migration `20261209110000_kyc_provider_workflow` adds nullable `consentedAt` and
-`failureCode` columns to `KYCVerification`. It does not drop or rewrite existing records. Review the
-target project and migration history before applying it.
+Typical postings are:
+
+| Event                   | Debit                | Credit                  |
+| ----------------------- | -------------------- | ----------------------- |
+| Confirmed salary        | Provider clearing    | User collection account |
+| Wallet allocation       | Collection account   | Wallet account          |
+| Beneficiary reservation | Collection account   | Beneficiary clearing    |
+| Confirmed payout        | Beneficiary clearing | Provider clearing       |
+| Failed payout release   | Beneficiary clearing | Collection account      |
+
+The salary receipt, split execution, allocation outcomes and local balanced postings are committed
+atomically. Percentage rules use integer basis points against the original salary amount. Fixed
+rules allocate in full or are skipped when the remaining funds are insufficient. Any unallocated
+amount remains in the collection account. A projected or expected payday is not a payment event and
+cannot trigger allocation.
+
+Unique constraints and transaction/row-lock boundaries protect provider events, payment references,
+salary receipt executions, and ledger idempotency keys from duplicate processing. Manual Run Now
+uses the receipt-level execution guard rather than creating a second allocation.
+
+For an external payout, a reservation posting commits before the Paystack request. Provider network
+calls are outside database transactions. A clear provider rejection can release the reservation;
+timeouts or ambiguous responses require reconciliation against the existing provider reference. The
+system does not blindly retry an uncertain transfer or mark it successful before confirmation.
+
+## Migrations
+
+Migration files live in `apps/api/prisma/migrations`. The KYC workflow migration
+`20261209110000_kyc_provider_workflow` adds nullable consent and failure-code columns. Review the
+exact migration and configured database before applying it.
+
+From the repository root, these commands validate and inspect without applying changes:
 
 ```sh
 pnpm --dir apps/api exec prisma validate --config prisma7.config.ts
 pnpm --dir apps/api exec prisma migrate status --config prisma7.config.ts
-pnpm --dir apps/api exec prisma migrate deploy --config prisma7.config.ts
 ```
 
-Only use `migrate deploy` after verifying the connection targets the intended database and the
-migration history is consistent. Do not use `db push`, reset, or migration resolution commands
-against application data. A read-only schema diff is available with
-`prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --config prisma7.config.ts`.
+Only after confirming the intended Supabase project and reviewing pending migrations should an
+operator run `pnpm --dir apps/api exec prisma migrate deploy --config prisma7.config.ts`. Do not use
+`db push`, reset, or migration-resolution commands against a database containing application data.

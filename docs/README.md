@@ -1,40 +1,48 @@
-# PaySplit documentation
+# PaySplit documentation index
 
-This documentation describes the current repository and clearly identifies provider and deployment
-work that remains. Start with [getting started](getting-started.md), then use the references below.
+Start with the root [README](../README.md), then use this index to find implementation detail. The
+documentation describes current source behavior and separates mock coverage from provider or
+deployment verification.
 
-## System and development
+## Project and development
 
 - [Project overview](project-overview.md)
-- [Architecture and salary flow](architecture.md)
-- [Technology stack](technology-stack.md)
-- [Database design and migrations](database-design.md)
+- [Project status and verification history](project-status.md)
 - [Getting started](getting-started.md)
-- [Environment variables](environment-variables.md)
-- [Testing](testing.md)
-- [API routes](api-documentation.md)
+- [Architecture](architecture.md)
+- [Technology stack](technology-stack.md)
+- [Detailed tool choices](submission/tool-choice.md)
+- [API reference](api-documentation.md)
+- [Feature index](features/README.md)
 
-## Security and operations
+## Data, security and operations
 
+- [Database and financial model](database-design.md)
 - [Authentication and authorization](authentication-and-authorization.md)
+- [Authentication and email verification](authentication.md)
 - [Roles and permissions](roles-and-permissions.md)
 - [Security](security.md)
-- [Deployment readiness](deployment.md)
-- [Current project status](project-status.md)
+- [Environment variables](environment-variables.md)
+- [Admin and assessor guide](ADMIN_AND_ASSESSOR_GUIDE.md)
+- [Deployment](deployment.md)
+- [Testing and quality](testing.md)
+- [Troubleshooting](TROUBLESHOOTING.md)
+- [Challenges and limitations](CHALLENGES_AND_LIMITATIONS.md)
+- [Demo video plan](DEMO_VIDEO.md)
 
-## Product and integrations
+## Features and integrations
 
-- [Wallets](features/wallets.md)
+- [Authentication](features/authentication.md)
 - [Beneficiaries](features/beneficiaries.md)
-- [Split rules](features/split-rules.md)
-- [Salary processing](features/salary-processing.md)
-- [Ledger and transactions](features/ledger-and-transactions.md)
 - [Collection accounts](features/collection-accounts.md)
-- [KYC workflow](features/kyc.md)
+- [KYC](features/kyc.md)
+- [Ledger and transactions](features/ledger-and-transactions.md)
 - [Notifications](features/notifications.md)
-- [Paystack integration](integrations/payments.md)
-- [Dojah KYC adapter](integrations/kyc-provider.md)
-- [Monitoring](integrations/monitoring.md)
+- [Salary processing](features/salary-processing.md)
+- [Split rules](features/split-rules.md)
+- [Wallets](features/wallets.md)
+- [Paystack](integrations/payments.md)
+- [Dojah KYC](integrations/kyc-provider.md)
 - [Email](integrations/email.md)
-- [Tool choices](submission/tool-choice.md)
+- [Monitoring](integrations/monitoring.md)
 - [Engineering decisions](decisions/README.md)

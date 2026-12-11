@@ -28,6 +28,8 @@ ciphertext unreadable. Production deployment also needs rate limiting, alerting,
 reconciliation worker, reviewed retention/access controls, and a connected operational audit policy.
 An `AuditLog` table exists, but product actions are not yet comprehensively written to it.
 
-Provider adapters have fixture/mock coverage only. The Paystack webhook signing-secret arrangement
-is awaiting provider confirmation, and Dojah access is unavailable. Do not use live credentials or
-infer successful provider behavior from tests.
+Provider adapters have fixture/mock coverage only. Paystack Test Mode uses the support-confirmed
+legacy HMAC method when the optional timestamped signing secret is absent. A Dojah widget and
+webhook subscription were previously reported, but current settings and a provider round trip are
+not independently verified. Do not use live credentials or infer successful provider behavior from
+tests.

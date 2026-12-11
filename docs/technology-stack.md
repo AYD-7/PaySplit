@@ -1,20 +1,34 @@
 # Technology stack
 
-| Technology                                 | Use in PaySplit                             | Current state                                                                          |
-| ------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Node.js 24+ and TypeScript                 | Runtime and application language            | Configured in the workspace                                                            |
-| pnpm 11                                    | Monorepo package manager                    | Version 11.24.0 is pinned                                                              |
-| Next.js 16, React 19, Tailwind CSS 4       | Browser application and styling             | Production build and lint configured                                                   |
-| NestJS 12, Express platform                | Modular HTTP API                            | Production build configured; raw request bodies enabled for webhook verification       |
-| Supabase Auth                              | User sign-in and access-token verification  | Integration implemented; deployment keys and project settings are environment-specific |
-| PostgreSQL, Prisma 7, `@prisma/adapter-pg` | Persistence and migrations                  | Schema and migrations are present; inspect each database's applied migration history   |
-| Vitest                                     | API unit and service-integration tests      | Configured; tests use fixtures/mocks for providers                                     |
-| Oxlint, ESLint, Prettier                   | API lint, web lint, shared formatting       | Configured through app dependencies and root Prettier rules                            |
-| Paystack                                   | Test-mode collection accounts and transfers | Adapter implemented; no real sandbox round trip verified                               |
-| Dojah                                      | Sandbox KYC widget and result adapter       | Adapter implemented; account setup unavailable and no provider test completed          |
-| NestJS Observe                             | API instrumentation                         | Module included; link keys are optional and not supplied in the example environment    |
-| Vercel, Render                             | Proposed web and API hosts                  | No deployment configuration or live deployment verified                                |
+PaySplit uses TypeScript across two pnpm workspaces: Next.js/React in `apps/web` and a NestJS API in
+`apps/api`. Tailwind CSS 4 styles the frontend; API persistence uses PostgreSQL through Prisma 7.
+Supabase Auth handles user credentials and sessions. Paystack and Dojah are isolated as test/sandbox
+provider integrations. The detailed explanation of each tool and its selection is in
+[tools and technology choices](submission/tool-choice.md).
 
-No shadcn/ui, Resend, Sentry, or Playwright integration is configured. Email delivery, browser
-automation, and production provider support remain outside the implemented stack. See
-[tool choice](submission/tool-choice.md) for the assessment rationale.
+## Framework responsibilities
+
+- **Next.js** provides the App Router, page/layout composition and production build; **React**
+  renders components and handles interactive UI state.
+- **Tailwind CSS** supplies utility classes and responsive styling. Project-owned shadcn-style
+  primitives live in `src/components/ui`; the app does not depend on a runtime `shadcn/ui` package.
+- **Framer Motion** provides modal transitions. **React Hook Form** manages form input and
+  submission. **Zod** validates runtime values and supplies types. **TanStack Query** manages
+  server-backed query/mutation state and cache refresh. These tools solve separate layers of the UI.
+- **NestJS** organizes API modules, controllers, services, guards and provider adapters. It uses the
+  **Express platform adapter**, including raw request body support for webhook signatures.
+- **Prisma 7** defines relational schema, typed access and migrations. The runtime PostgreSQL
+  adapter uses `DATABASE_URL`; the Prisma CLI uses `DIRECT_URL` through `prisma7.config.ts`.
+- **Supabase Auth** verifies sign-in identity. The API separately loads the persisted application
+  role and KYC state. **PostgreSQL** constraints and transactions persist product and financial
+  records.
+- **Vitest** runs API unit/service-integration tests; **Supertest** is available to the API e2e
+  harness. Provider calls in automated tests use mocks/fixtures.
+- **Oxlint**, **ESLint**, **TypeScript**, and **Prettier** provide API lint, web lint, type
+  checking, and formatting checks, respectively.
+
+Vercel and Render addresses are supplied for the frontend and API. Current deployment health must be
+independently checked in the provider dashboards. The project uses the Supabase Dashboard for Auth
+and database configuration. No Docker deployment or Postman collection is present in the repository.
+See [deployment](deployment.md), [testing](testing.md), and
+[current limitations](CHALLENGES_AND_LIMITATIONS.md).

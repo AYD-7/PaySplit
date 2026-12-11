@@ -23,15 +23,15 @@ financial execution.
 
 ## Access and verification limits
 
-Dojah account registration is currently unavailable. No application credentials or provider round
-trip exist, so the integration is not operationally verified. Fixture tests validate signature
-handling and status mapping, not Dojah connectivity. Do not create fake credentials or claim sandbox
-verification.
+The project owner previously reported creating a Dojah sandbox widget and webhook subscription.
+Their current provider settings and Render environment are not independently verified here, and no
+credentialed provider round trip is recorded. Fixture tests validate signature handling and status
+mapping, not Dojah connectivity. Do not create fake credentials or claim sandbox verification.
 
-Before enabling submissions, obtain account access, confirm the actual result fields and required
-checks for the published widget, configure the webhook endpoint and signing secret, and test
-pending, rejection, failure, and approval outcomes in the provider sandbox. Review consent,
-retention, liveness, and applicable operating requirements before production.
+Before relying on submissions, confirm the actual result fields and required checks for the
+published widget, verify the webhook endpoint and signing secret, and test pending, rejection,
+failure, and approval outcomes in the provider sandbox. Review consent, retention, liveness, and
+applicable operating requirements before production.
 
 See [environment settings](../environment-variables.md) for the test variables and
 [Dojah's widget](https://docs.dojah.io/api-reference/widget-sdks/web-javascript.md) and

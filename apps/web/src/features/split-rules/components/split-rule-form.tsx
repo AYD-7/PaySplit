@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -40,13 +41,18 @@ export function SplitRuleForm({ embedded = false, onCreated, editingRule }: Spli
       destinationType: editingRule?.beneficiary ? 'BENEFICIARY' : 'WALLET',
       destinationId: editingRule?.wallet?.id ?? editingRule?.beneficiary?.id ?? '',
       method: editingRule?.method ?? 'FIXED',
-      amount: editingRule?.method === 'PERCENTAGE'
-        ? (editingRule.percentageBps ?? 0) % 100 === 0
-          ? String((editingRule.percentageBps ?? 0) / 100)
-          : `${Math.floor((editingRule.percentageBps ?? 0) / 100)}.${String((editingRule.percentageBps ?? 0) % 100).padStart(2, '0').replace(/0+$/, '')}`
-        : editingRule?.fixedMinor
-          ? `${BigInt(editingRule.fixedMinor) / BigInt(100)}.${String(BigInt(editingRule.fixedMinor) % BigInt(100)).padStart(2, '0')}`
-          : '',
+      amount:
+        editingRule?.method === 'PERCENTAGE'
+          ? (editingRule.percentageBps ?? 0) % 100 === 0
+            ? String((editingRule.percentageBps ?? 0) / 100)
+            : `${Math.floor((editingRule.percentageBps ?? 0) / 100)}.${String(
+                (editingRule.percentageBps ?? 0) % 100,
+              )
+                .padStart(2, '0')
+                .replace(/0+$/, '')}`
+          : editingRule?.fixedMinor
+            ? `${BigInt(editingRule.fixedMinor) / BigInt(100)}.${String(BigInt(editingRule.fixedMinor) % BigInt(100)).padStart(2, '0')}`
+            : '',
       priority: String(editingRule?.priority ?? 1),
     },
   });
@@ -54,6 +60,12 @@ export function SplitRuleForm({ embedded = false, onCreated, editingRule }: Spli
   const method = useWatch({ control: form.control, name: 'method' });
   const destinations =
     destinationType === 'WALLET' ? (wallets.data ?? []) : (beneficiaries.data ?? []);
+
+  const goBack = () => {
+    if (form.formState.isDirty && !window.confirm('Discard your unsaved split rule changes?'))
+      return;
+    router.push('/split-rules');
+  };
 
   const submit = form.handleSubmit(async (values) => {
     try {
@@ -148,8 +160,8 @@ export function SplitRuleForm({ embedded = false, onCreated, editingRule }: Spli
 
         {destinations.length === 0 && (
           <p className="m-0 rounded-lg bg-[#f7f9fb] p-3 text-sm text-[#65717c]">
-            No {destinationType === 'WALLET' ? 'Wallets' : 'Beneficiaries'} are available. Create one
-            before adding this rule.
+            No {destinationType === 'WALLET' ? 'Wallets' : 'Beneficiaries'} are available. Create
+            one before adding this rule.
           </p>
         )}
 
@@ -198,7 +210,11 @@ export function SplitRuleForm({ embedded = false, onCreated, editingRule }: Spli
           className="min-h-10 w-full rounded-md bg-[#28a8f2] text-sm font-semibold hover:bg-[#168fd7]"
           disabled={form.formState.isSubmitting || destinations.length === 0}
         >
-          {form.formState.isSubmitting ? 'Saving rule…' : editingRule ? 'Save Changes' : 'Create Split Rule'}
+          {form.formState.isSubmitting
+            ? 'Saving rule…'
+            : editingRule
+              ? 'Save Changes'
+              : 'Create Split Rule'}
         </Button>
       </form>
     );
@@ -208,7 +224,18 @@ export function SplitRuleForm({ embedded = false, onCreated, editingRule }: Spli
   return (
     <main className="mx-auto min-h-screen w-full max-w-[540px] px-4 py-5 sm:px-6 sm:py-8">
       <Card>
-        <h1 className="m-0 font-arimo text-3xl font-normal text-[#18212b]">{editingRule ? 'Edit Split Rule' : 'Create Split Rule'}</h1>
+        <button
+          aria-label="Back to split rules"
+          className="mb-4 inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-[#526170] hover:bg-[#f3f7fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a8f2]"
+          onClick={goBack}
+          type="button"
+        >
+          <ArrowLeft aria-hidden="true" size={18} />
+          Back to Split Rules
+        </button>
+        <h1 className="m-0 font-arimo text-3xl font-normal text-[#18212b]">
+          {editingRule ? 'Edit Split Rule' : 'Create Split Rule'}
+        </h1>
         <p className="mb-5 mt-2 text-sm leading-6 text-[#74808c]">
           Configure where part of a confirmed salary should go.
         </p>

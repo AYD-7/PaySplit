@@ -1,7 +1,7 @@
 # Decisions
 
-These notes describe the repository decisions made during implementation. They are not attributed
-+to the original product team.
+These notes describe the repository decisions made during implementation. They are not attributed to
+the original product team.
 
 ## ADR 001: Keep the existing pnpm monorepo
 

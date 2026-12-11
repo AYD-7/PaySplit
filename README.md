@@ -1,104 +1,127 @@
 # PaySplit
 
-PaySplit is a salary allocation web application. A user configures internal savings Wallets,
-external Beneficiaries, and ordered fixed-amount or percentage rules. When a salary payment is
-confirmed, the API records the receipt and its allocations in an integer-minor-unit, double-entry
-ledger. Wallet movements are internal; Beneficiary transfers remain pending until Paystack confirms
-their outcome.
+PaySplit helps salaried users decide where a confirmed salary payment should go. Users create
+internal savings Wallets and external Beneficiaries, then configure ordered fixed-amount or
+percentage split rules. Once a salary payment has been verified by the API, PaySplit records the
+receipt, allocation outcomes and balanced ledger postings. It is a financial execution workflow,
+rather than a static budget or expense tracker: the displayed history is built from persisted
+payment, allocation, transfer and ledger records.
 
-## Project status
+## Project links
 
-The repository contains a working Next.js frontend and NestJS API, Supabase bearer-token
-authentication, PostgreSQL persistence through Prisma 7, payment and KYC provider adapters
-restricted to test/sandbox mode, and API tests using fixtures. No Paystack or Dojah credentials or
-real provider round trip have been verified. Deployment to Vercel, Render, and Supabase is a
-documented target, not a live deployment. See [project status](docs/project-status.md) and
-[deployment readiness](docs/deployment.md).
+- Source repository: [github.com/AYD-7/PaySplit](https://github.com/AYD-7/PaySplit)
+- Deployed frontend URL supplied for this project:
+  [pay-split-xi.vercel.app](https://pay-split-xi.vercel.app/)
+- Deployed API URL supplied for this project:
+  [paysplit-api-nhk2.onrender.com](https://paysplit-api-nhk2.onrender.com)
+- API health route:
+  [paysplit-api-nhk2.onrender.com/health](https://paysplit-api-nhk2.onrender.com/health)
+- Figma design:
+  [PaySplit design file](https://www.figma.com/design/lvhOGOmnrBQYJDRNdbIP9D/PaySplit?node-id=6239-53883)
 
-## Architecture
+The web and API URLs above are the deployment addresses provided for the project. This repository
+review does not independently certify current host availability or a successful provider round trip;
+see [deployment](docs/deployment.md) and [project status](docs/project-status.md).
 
-```mermaid
-flowchart LR
-  Browser[Next.js browser app] -->|Supabase access token| API[NestJS API]
-  Browser -->|sign in and session| Auth[Supabase Auth]
-  API -->|server-side token verification| Auth
-  API -->|Prisma 7| DB[(PostgreSQL)]
-  Paystack[Paystack test API and webhooks] --> API
-  API -->|verified transfer requests| Paystack
-  Browser -->|hosted identity widget| Dojah[Dojah sandbox]
-  Dojah -->|signed webhook / server verification| API
-```
+## What is implemented
 
-The API verifies the Supabase token and scopes data operations to the resulting internal user.
-Paystack and Dojah calls are isolated behind provider code. Payment verification happens before
-database transactions; transfer initiation happens after ledger reservation commits. See
-[architecture](docs/architecture.md) for the salary lifecycle and transaction boundaries.
+- Supabase Auth registration, email verification, login and recovery, with API-side identity
+  verification and internal user provisioning.
+- Onboarding and a provider-independent KYC state model, with a Dojah sandbox adapter. Identity
+  approval remains server-controlled.
+- Salary collection account setup through Paystack's test-mode Dedicated Virtual Account flow.
+  Paystack currently rejects the configured test DVA request for this business with HTTP 403; a
+  successful account provision is not established.
+- Owner-scoped Wallet and Beneficiary management. Beneficiary account numbers are encrypted at rest
+  and displayed in masked form.
+- Fixed and percentage split rules, calculated using integer minor units. Percentages are based on
+  original salary; fixed rules allocate in full or are skipped.
+- Salary receipt ingestion, duplicate protection, execution records, double-entry ledger postings,
+  Wallet allocations and Beneficiary transfer reservations.
+- Provider status reconciliation, transaction history and transaction detail views. A transfer is
+  not shown as successful until confirmed by the provider.
+- Persisted notification records and user notification preferences. These records do not mean that
+  email or push messages were delivered.
+- An admin interface and backend routes protected by a Supabase-authenticated user with persisted
+  `ADMIN` role.
 
-## Requirements and local setup
+Paystack and Dojah code is restricted to test/sandbox use. Provider adapters and financial flows
+have mock/fixture tests, not verified live-provider round trips. The current Paystack DVA 403 and
+deployment verification limits are described in [limitations](docs/CHALLENGES_AND_LIMITATIONS.md).
 
-- Node.js 24 or later
-- pnpm 11 (the workspace pins pnpm 11.24.0)
-- Supabase project credentials and PostgreSQL URLs for a connected local run
+## Run locally
 
-Install dependencies from the repository root:
+Requirements: Node.js 24+ and pnpm 11.24.0. From the repository root:
 
 ```sh
 pnpm install
+Copy-Item apps/api/.env.example apps/api/.env
+Copy-Item apps/web/.env.example apps/web/.env.local
 ```
 
-Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to
-`apps/web/.env.local`. Add your own Supabase URL and publishable key to both apps; set API runtime
-and direct PostgreSQL URLs; generate a fresh 32-byte payout encryption key; and set
-`WEB_ORIGIN=http://localhost:3000`. Provider settings are optional for local work. Keep them in
-test/sandbox mode. See [environment variables](docs/environment-variables.md).
+Fill in your own Supabase and PostgreSQL configuration in the ignored local env files. Generate a
+private 32-byte `PAYOUT_ENCRYPTION_KEY`; keep all provider credentials server-side and use
+test/sandbox credentials only. See [setup and installation](docs/getting-started.md) and the
+[environment variable reference](docs/environment-variables.md).
 
-Start the apps in separate terminals:
+In separate terminals, run `pnpm dev:api` and `pnpm dev:web`. The web app defaults to
+<http://localhost:3000>; the API defaults to <http://localhost:4000>, Swagger is at `/docs`, and the
+process health route is `/health`.
 
-```sh
-pnpm dev:api
-pnpm dev:web
-```
+## Assessment deliverables
 
-The web app runs at <http://localhost:3000>. The API defaults to port 4000; Swagger is at
-<http://localhost:4000/docs> and health is at <http://localhost:4000/health>.
+- Public source: [GitHub repository](https://github.com/AYD-7/PaySplit)
+- Deployed frontend: [PaySplit web app](https://pay-split-xi.vercel.app/)
+- Setup, architecture, implementation approach and tool choices: see documentation below.
+- Testing instructions and current evidence: [testing and quality](docs/testing.md)
+- Demo video: **To be added before submission.** See the
+  [3–5 minute recording outline](docs/DEMO_VIDEO.md).
 
-## Common checks
+## Documentation
 
-```sh
-pnpm test:api
-pnpm test:e2e:api
-pnpm lint:api
-pnpm lint:web
-pnpm format:check
-pnpm build:api
-pnpm build:web
-pnpm --dir apps/api exec prisma validate --config prisma7.config.ts
-pnpm --dir apps/api exec prisma generate --config prisma7.config.ts
-```
+### Start here and implementation
 
-The web workspace does not currently define a separate test command. API integration tests use
-mocked provider calls and in-memory fixtures; they do not represent provider sandbox tests. Read
-[testing](docs/testing.md) before interpreting results.
+- [Documentation index](docs/README.md)
+- [Project overview](docs/project-overview.md)
+- [Current project status and verification evidence](docs/project-status.md)
+- [Setup and installation](docs/getting-started.md)
+- [Architecture and implementation approach](docs/architecture.md)
+- [Tools and technology choices](docs/submission/tool-choice.md)
+- [Technology stack reference](docs/technology-stack.md)
+- [Feature and user-flow index](docs/features/README.md)
+- [API routes and contracts](docs/api-documentation.md)
 
-## Database changes
+### Data, security and operations
 
-Prisma CLI uses `DIRECT_URL` from `apps/api/prisma7.config.ts`; the running API uses `DATABASE_URL`.
-Check the target project and `prisma migrate status` before deployment. Apply reviewed migrations
-with:
+- [Database and financial design](docs/database-design.md)
+- [Authentication and authorization](docs/authentication-and-authorization.md)
+- [Authentication and email verification](docs/authentication.md)
+- [Roles and permissions](docs/roles-and-permissions.md)
+- [Security controls and limitations](docs/security.md)
+- [Environment variables](docs/environment-variables.md)
+- [Admin and assessor guide](docs/ADMIN_AND_ASSESSOR_GUIDE.md)
+- [Deployment guide](docs/deployment.md)
+- [Testing and quality](docs/testing.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Challenges and limitations](docs/CHALLENGES_AND_LIMITATIONS.md)
+- [Demo video outline](docs/DEMO_VIDEO.md)
 
-```sh
-pnpm --dir apps/api exec prisma migrate deploy --config prisma7.config.ts
-```
+### Feature and integration details
 
-Never run reset, schema push, or migration resolution commands against a database with user or
-financial records. See [database design](docs/database-design.md) and
-[deployment](docs/deployment.md).
+- [Wallets](docs/features/wallets.md)
+- [Beneficiaries](docs/features/beneficiaries.md)
+- [Split rules](docs/features/split-rules.md)
+- [Salary processing](docs/features/salary-processing.md)
+- [Ledger and transactions](docs/features/ledger-and-transactions.md)
+- [Collection accounts](docs/features/collection-accounts.md)
+- [KYC workflow](docs/features/kyc.md)
+- [Feature authentication flow](docs/features/authentication.md)
+- [Notification preferences and delivery](docs/features/notifications.md)
+- [Paystack integration](docs/integrations/payments.md)
+- [Dojah KYC integration](docs/integrations/kyc-provider.md)
+- [Email configuration](docs/integrations/email.md)
+- [Monitoring](docs/integrations/monitoring.md)
+- [Engineering decisions](docs/decisions/README.md)
 
-## Repository guide
-
-- `apps/web`: Next.js App Router frontend
-- `apps/api`: NestJS API, Prisma schema, migrations, unit and integration tests
-- `docs`: architecture, setup, API, security, workflow, integration, and status documentation
-
-See [authentication and registration](docs/authentication.md) for Supabase email-code registration,
-confirmation callback, Resend SMTP setup, and the separation between email verification and KYC.
+The API workspace also has its own [developer README](apps/api/README.md), and the web workspace has
+a [frontend README](apps/web/README.md).

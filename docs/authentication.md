@@ -7,9 +7,10 @@ Updated 9 December 2026.
 The registration modal collects a first name, last name, email address, password, and password
 confirmation. The password must contain at least eight characters, matching the existing password
 recovery policy. Supabase Auth receives the email, password, and profile-name metadata; the
-confirmation value is used only for client-side validation and is never sent. Supabase sends the
-signup confirmation code, which the user verifies before the web app calls `/auth/me` to
-provision/load the application user and `/kyc/status` to load trusted KYC state.
+confirmation value is used only for client-side validation and is never sent. Supabase Auth handles
+the confirmation email request; the browser cannot confirm inbox delivery. The user enters the
+verification code before the web app calls `/auth/me` to provision/load the application user and
+`/kyc/status` to load trusted KYC state.
 
 Phone-number registration is not enabled: the application user model currently requires an email,
 and no SMS provider is configured. The registration screen therefore asks for an email address.
@@ -43,11 +44,11 @@ email has been received from the configured Supabase project.
 
 ## Local verification
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in
-`apps/web/.env.local`; set the matching `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in
-`apps/api/.env`. No service-role key belongs in the browser. Restart the web and API processes after
-changing local environment files. For deployed services, set the equivalent values in the Vercel
-and Render environment configuration and redeploy.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `apps/web/.env.local`;
+set the matching `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `apps/api/.env`. No service-role
+key belongs in the browser. Restart the web and API processes after changing local environment
+files. For deployed services, set the equivalent values in the Vercel and Render environment
+configuration and redeploy.
 
 Automated API tests use mocks and do not send mail or prove a Supabase/Resend round trip. The web
 workspace currently has no standalone component or browser test suite.

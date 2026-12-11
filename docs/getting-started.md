@@ -26,6 +26,12 @@
 See [environment variables](environment-variables.md) for each setting and its security boundary.
 Never copy actual secrets into an example file or commit a private env file.
 
+The API loads `apps/api/.env` through `dotenv/config`; Next.js reads `apps/web/.env.local`. The API
+requires a PostgreSQL `DATABASE_URL` to start and a matching Supabase URL/key for authenticated
+routes. Prisma generation uses the schema/configuration without connecting to the database. Do not
+apply migrations until the target database is identified and every pending migration has been
+reviewed.
+
 ## Start the apps
 
 In two terminals from the repository root:
@@ -60,3 +66,16 @@ database with application data.
 
 See [testing](testing.md) for the full command list. The root scripts include API and web
 builds/lints, API tests and API e2e checks. No standalone frontend test script is configured.
+
+## Supabase and database values
+
+Create or select the Supabase project used by both apps. The browser uses the project URL and
+publishable key; the API uses the matching server URL/key to verify sessions. Obtain the PostgreSQL
+runtime URL for `DATABASE_URL` and a direct PostgreSQL URL for `DIRECT_URL` from that same project.
+The API uses `DATABASE_URL` at runtime; Prisma CLI commands load `DIRECT_URL` from the API
+configuration. Generate `PAYOUT_ENCRYPTION_KEY` as 32 random bytes encoded in base64. Keep generated
+keys and database credentials out of Git.
+
+Paystack and Dojah variables are not needed for API startup. Provider actions fail closed if their
+test/sandbox configuration is absent. Use `.env.example` as the variable-name reference and
+[environment variables](environment-variables.md) for purpose and sensitivity.

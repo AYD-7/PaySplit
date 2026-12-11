@@ -28,9 +28,11 @@ Prisma 7, a double-entry ledger, and test/sandbox-only Paystack and Dojah adapte
 ## Implemented and out of scope
 
 Wallet, Beneficiary, split-rule, salary receipt, transfer, ledger, transaction-history,
-authentication, and KYC status workflows are represented in the API and web app. Provider adapters
-are restricted to test/sandbox mode. No credentialed Paystack or Dojah round trip has been verified.
+authentication, KYC status, and administrator workflows are represented in the API and web app.
+Provider adapters are restricted to test/sandbox mode. No credentialed Paystack or Dojah round trip
+has been verified.
 
-Email delivery, statements, scheduled reconciliation workers, administrator APIs, mobile clients,
-production money movement, and live provider support are not implemented. The project does not claim
-that a feature is available merely because its schema or planned documentation exists.
+Direct transactional email/push delivery, statements, scheduled reconciliation workers, mobile
+clients, production money movement, and live provider support are not implemented. Authentication
+emails are sent by Supabase Auth through its separately configured SMTP service. The project does
+not claim that a feature is available merely because its schema or planned documentation exists.

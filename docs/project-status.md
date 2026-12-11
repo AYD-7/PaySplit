@@ -1,95 +1,81 @@
 # Project status
 
-Updated 9 December 2026.
+Updated 11 December 2026. This page distinguishes implemented code, local automated checks and
+external deployment/provider evidence. A green local build does not prove a remote deployment or a
+provider round trip.
 
-## Implemented
+## Implemented in the repository
 
-- Next.js web app for sign-in, registration, recovery, Wallets, Beneficiaries, split rules, KYC
-  status, dashboard, and financial transaction history/details.
-- Screenshot-driven dashboard with ledger-backed Wallet balances, confirmed salary receipt trends,
-  collection-account setup, notifications, split-rule status, and recent transaction details.
-- Four-step salary setup checklist reusing the existing account-provisioning and split-configuration
-  APIs, with provider-confirmed account status and no fabricated salary or account data.
-- Authenticated `GET /dashboard/summary` endpoint that aggregates confirmed salary receipts by
-  currency and month using integer minor units. No schema migration was needed.
-- Screenshot-based registration and email-code verification, resend cooldown, Supabase confirmation
-  callback handling, and a welcome step populated from `/auth/me` and `/kyc/status`.
-- Multi-step KYC onboarding with persisted profile basics, identity-region and document-type
-  selection, Dojah-hosted verification, and an approval modal gated by backend status.
-- API authentication rejects identities without a Supabase email-confirmation timestamp; email
-  verification remains separate from the server-enforced KYC financial eligibility gate.
-- NestJS API with Supabase bearer-token verification and owner-scoped product and transaction
-  routes.
-- Prisma 7 PostgreSQL schema for users, destinations, KYC attempts, collection accounts, payments,
-  salary receipts, executions, transfers, allocations, ledger entries, and webhook events.
-- AES-256-GCM encryption for stored Beneficiary account numbers; displayed payout account data is
-  masked.
-- Deterministic split calculation using integer minor units, original-salary percentages, stable
-  rule order, and full-or-skip fixed amounts.
-- Raw-body Paystack signature verification, independent incoming transaction verification,
-  idempotent salary recording, balanced ledger postings, Wallet allocation, and Beneficiary transfer
-  reservations.
-- Transfer confirmation, failure release, reversal compensation, and explicit reconciliation for
-  uncertain outcomes. External provider calls run outside database transactions.
-- KYC submission/status handling and server-side financial restrictions, with a sandbox-only Dojah
-  adapter. Provider results are not fabricated.
-- Per-user serialization prevents concurrent collection-account provisioning; a pending Paystack
-  assignment is reconciled by reading provider state without issuing a duplicate create request.
+- Next.js user and administrator interfaces for authentication, onboarding, dashboard, Wallets,
+  Beneficiaries, split rules, KYC, settings, transactions and admin activity.
+- Supabase Auth verification with internal profile provisioning and persisted `CUSTOMER`/`ADMIN`
+  role checks.
+- Prisma/PostgreSQL records for collection accounts, receipts, split executions and outcomes,
+  transfers, KYC attempts, notifications and ledger postings.
+- Integer-minor-unit split calculations and balanced double-entry financial postings.
+- Paystack test-mode webhook, DVA and transfer adapters; raw-body signature verification and
+  explicit reconciliation for uncertain transfer status.
+- Dojah sandbox KYC adapter, signed webhook handling and server-enforced verification states.
+- Encrypted Beneficiary account details, owner-scoped API reads and transaction history.
+- Admin APIs protected by both authentication and persisted-role authorization.
 
-## Verification
+## Verification performed for this documentation and UX update
 
-The last recorded Milestone 4 checks passed: API tests (27 tests across 8 files), API e2e starter (1
-test), API and web lint, API and web production builds, Prisma validation, and client generation.
-The full financial-flow test uses an in-memory database fixture and mocked provider calls; it does
-not establish a real provider integration or a database-backed HTTP flow. The web workspace has no
-standalone frontend test suite.
+- API lint: passed.
+- Web lint: passed.
+- API TypeScript check (`tsc --noEmit -p tsconfig.build.json`): passed.
+- Web TypeScript check (`tsc --noEmit`): passed.
+- API unit suite: 18 files, 56 tests passed. Provider calls in tests use fixtures/mocks.
+- API e2e suite: 1 file, 1 test passed; this is the configured starter API check, not full workflow
+  coverage over a production database.
+- API production build: passed.
+- Web production build: passed.
+- Prisma schema validation: passed; Prisma Client generation completed to the ignored generated
+  directory. No migration was run and no database was contacted for these checks.
+- Full repository `pnpm format:check`: fails on formatting warnings in files outside this change.
+  The changed source and documentation files pass a targeted Prettier check; unrelated files were
+  left untouched.
+- `git diff --check`: passed; Git emitted only line-ending normalization notices.
+- No browser-driven interaction or screenshot test was run. The UX changes were checked through
+  source behavior, lint, type checks and production compilation.
 
-Registration verification passed: web lint and production build; API lint and production build; API
-tests (29 tests across 9 files), including checks that unconfirmed email identities are rejected.
-There is no frontend component or browser test suite. The flow uses Supabase Auth and requires
-Supabase custom SMTP configuration to deliver emails. Resend SMTP setup instructions are in
-[authentication documentation](authentication.md). No browser viewport, email-delivery, or real
-Supabase callback round-trip test was run.
+## External services and deployment evidence
 
-Dashboard screenshot implementation verification passed: web TypeScript check, web lint, web
-production build, API lint/build, all API unit tests (32 tests across 10 files), and the API e2e
-starter (1 test). The dashboard summary service test covers integer-minor-unit aggregation and
-zero-filled months. No database migration was added. Desktop/mobile browser screenshot review could
-not be completed because Windows browser automation could not establish the current Chrome URL;
-visual comparison remains outstanding.
+- The project owner supplied Vercel frontend URL `https://pay-split-xi.vercel.app/` and Render API
+  URL `https://paysplit-api-nhk2.onrender.com`. Current deployment commit, status, health response,
+  environment values and database connectivity were not independently checked in this task.
+- `GET /health` exists in the API and returns a process-level JSON response. That route does not
+  establish database or provider health; remote reachability was not tested here.
+- A Dojah sandbox widget ID and webhook subscription were previously reported as configured by the
+  project owner. Current Dojah dashboard/Render settings and a real callback round trip were not
+  independently verified.
+- Paystack test integration exists, but test Dedicated NUBAN provisioning has returned HTTP 403
+  (`Dedicated NUBAN is not available for your business`). Provider eligibility remains unresolved.
+  Paystack Support confirmed the legacy Test Mode webhook method uses `PAYSTACK_SECRET_KEY` and
+  `X-Paystack-Signature`; tests do not constitute a real webhook round trip.
+- No real provider round trip or live money movement is claimed. Provider operations remain in
+  test/sandbox mode.
 
-Salary setup checklist verification passed: API build/lint and web type check/lint/production build;
-API tests passed (33 tests across 11 files), including the pending-account duplicate-request case;
-API e2e starter passed (1 test). No salary expectation fields or migration were added because the
-current schema and provider flow do not define salary amount, frequency, or payday configuration.
+## Database and migrations
 
-KYC screen update verification passed: web and API lint, web and API production builds, and API
-tests (30 tests across 9 files). The new profile endpoint uses existing `UserProfile` fields; no
-migration was added. The Figma screens were implemented in code, but no browser screenshot
-comparison or responsive viewport test was completed. Dojah remains unconfigured, so ID capture,
-liveness, and provider approval are only available through the hosted provider flow after sandbox
-setup.
+Migration files are in `apps/api/prisma/migrations`; their presence does not prove that a particular
+database applied them. A previous read-only review on 9 December 2026 reported the initial,
+collection-account encryption and salary-execution migrations as applied and
+`20261209110000_kyc_provider_workflow` as pending on the database then inspected. It also noted a
+project-reference mismatch that prevented confidently identifying that database as the same project
+configured for API Auth. Recheck the intended project's history before deployment; no migration was
+applied during this task.
 
-On 9 December 2026, read-only checks against the configured assessment database showed the initial,
-encryption, and salary-execution migrations recorded as finished.
-`20261209110000_kyc_provider_workflow` was pending. A schema diff reported only the two nullable
-columns in that migration. The migration was not applied during that verification because the
-configured Supabase database could not be cross-checked against an API `SUPABASE_URL` project
-setting.
+## Remaining before a production pilot
 
-No Paystack webhook signing-secret configuration was confirmed. Dojah account registration is
-unavailable. No credentialed Paystack or Dojah sandbox round trip has been performed. Both adapters
-remain test/sandbox-only; live money movement is not enabled.
-
-## Remaining before deployment
-
-- Confirm the intended Supabase project and match API and web Auth settings to the database project;
-  review and apply the pending KYC migration only after that check.
-- Configure deployment environment variables, exact CORS origin, public API URL, auth callback URLs,
-  and webhook destinations.
-- Obtain Paystack test credentials and confirm the webhook signing-secret setup; obtain Dojah
-  sandbox access before exercising KYC provider calls.
-- Add operationally scheduled transfer reconciliation, alerting, and a real database-backed
-  HTTP/browser acceptance suite before a production pilot.
-- Complete regulatory, provider, and operational review. Production money movement is outside the
-  current implementation.
+- Independently verify current Render/Vercel deployment commit, health and runtime environment.
+- Confirm Render, Vercel and PostgreSQL belong to the intended matching Supabase project.
+- Resolve Paystack test DVA eligibility and complete real sandbox tests for incoming salary and
+  outgoing transfer callbacks.
+- Verify the previously reported Dojah widget, webhook subscription, signing secret and callback
+  delivery in the current sandbox setup.
+- Review pending migrations and existing account-number ciphertext before relying on old collection
+  account records.
+- Add browser E2E tests, monitored dependency health, alerting and scheduled reconciliation.
+- Complete provider, regulatory, security and operational review. Live money movement is not enabled
+  by this implementation.

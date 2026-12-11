@@ -11,6 +11,16 @@ Paystack and Dojah are accessed through API-side adapters. Their credentials sta
 environment. The frontend sends authenticated API requests and receives public Dojah widget settings
 only after a signed-in user requests a KYC attempt.
 
+The pnpm workspace has separate `apps/web` and `apps/api` deployables with shared repository
+configuration. The API is a modular monolith: Nest modules organize controllers, services, guards
+and provider adapters in one process. It is not a microservice deployment.
+
+For an authenticated API request, `AuthGuard` extracts the bearer token and asks Supabase Auth to
+verify it. `UsersService` maps the verified Supabase UUID to an internal `User` through
+`authUserId`, provisions the related profile when needed, and returns the database role. Admin
+routes additionally use `AdminGuard`, which checks that persisted role. Request schemas/pipes and
+service checks validate input; Prisma queries scope customer records to the internal user ID.
+
 ```mermaid
 flowchart LR
   User --> Web[Next.js browser app]
@@ -77,10 +87,13 @@ authorize a financial operation.
 
 - Paystack is restricted to test mode; Dojah is restricted to sandbox mode.
 - Provider adapters have fixture-based tests, but no real provider round trip has been completed.
-- Vercel, Render, Supabase Auth and provider webhook URLs must be configured for a deployed
-  environment. No host deployment configuration is committed.
-- Email delivery, automated scheduled reconciliation, statements, and administrative APIs are not
-  implemented.
+- Vercel and Render URLs have been supplied for the project, but this repository does not contain
+  host secrets and this documentation pass does not independently verify current deployment health.
+- Supabase Auth sends authentication email through the project's SMTP configuration. The API does
+  not send email directly; stored in-app notification records are not email or push delivery.
+- Transfer reconciliation is an explicit API action; no scheduled reconciliation worker is
+  configured.
+- Admin API and frontend routes exist and require a persisted `ADMIN` role.
 
 ## Frontend feature organisation
 

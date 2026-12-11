@@ -8,6 +8,10 @@ import { HeroSection } from '@/features/landing/components/hero-section';
 import { LandingNavbar } from '@/features/landing/components/landing-navbar';
 
 type AuthView = 'login' | 'register';
+type ApiHealthState = 'connecting' | 'slow' | 'failed' | null;
+
+const API_HEALTH_TIMEOUT_MS = 12_000;
+const API_HEALTH_SLOW_AFTER_MS = 2_500;
 
 export function LandingExperience() {
   const [activeAuthView, setActiveAuthView] = useState<AuthView | null>(null);
@@ -15,6 +19,58 @@ export function LandingExperience() {
   const backgroundRef = useRef<HTMLElement>(null);
   const loginButtonRef = useRef<HTMLButtonElement>(null);
   const registerButtonRef = useRef<HTMLButtonElement>(null);
+  const [apiHealthState, setApiHealthState] = useState<ApiHealthState>(null);
+  const [healthAttempt, setHealthAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+    const timeout = window.setTimeout(() => controller.abort(), API_HEALTH_TIMEOUT_MS);
+    const connectingNotice = window.setTimeout(() => {
+      if (active) setApiHealthState('connecting');
+    }, 700);
+    const slowNotice = window.setTimeout(() => {
+      if (active) setApiHealthState('slow');
+    }, API_HEALTH_SLOW_AFTER_MS);
+    const clearStatusTimers = () => {
+      window.clearTimeout(connectingNotice);
+      window.clearTimeout(slowNotice);
+      window.clearTimeout(timeout);
+    };
+
+    // Keep this anonymous request separate from apiRequest so it cannot start a user session.
+    fetch(`${apiBase.replace(/\/$/, '')}/health`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Health request failed');
+        const result: unknown = await response.json();
+        if (
+          !result ||
+          typeof result !== 'object' ||
+          !('status' in result) ||
+          result.status !== 'ok'
+        ) {
+          throw new Error('Health response was not successful');
+        }
+        clearStatusTimers();
+        if (!active) return;
+        if (process.env.NODE_ENV !== 'production') {
+          console.info('[PaySplit] API health check succeeded', result);
+        }
+        setApiHealthState(null);
+      })
+      .catch(() => {
+        clearStatusTimers();
+        if (active) setApiHealthState('failed');
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timeout);
+      clearStatusTimers();
+    };
+  }, [healthAttempt]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -73,6 +129,33 @@ export function LandingExperience() {
         onSwitchToLogin={() => switchAuthView('login')}
         triggerRef={registerButtonRef}
       />
+      {apiHealthState && (
+        <div
+          aria-live={apiHealthState === 'failed' ? 'assertive' : 'polite'}
+          className="fixed bottom-4 left-1/2 z-40 flex w-[min(92vw,440px)] -translate-x-1/2 items-center justify-between gap-3 rounded-lg border border-white/15 bg-[#121a20]/95 px-4 py-3 text-sm text-white shadow-xl"
+          role={apiHealthState === 'failed' ? 'alert' : 'status'}
+        >
+          <span>
+            {apiHealthState === 'slow'
+              ? 'Our server is taking a little longer to respond. The request is still in progress.'
+              : apiHealthState === 'failed'
+                ? "We couldn't reach the server. Check your internet connection and try again."
+                : 'Connecting to PaySplit services…'}
+          </span>
+          {apiHealthState === 'failed' && (
+            <button
+              className="shrink-0 font-medium text-[#55b9ff] underline underline-offset-2"
+              onClick={() => {
+                setApiHealthState(null);
+                setHealthAttempt((attempt) => attempt + 1);
+              }}
+              type="button"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }

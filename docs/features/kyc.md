@@ -10,11 +10,11 @@ widget flow alone does not establish approval: the overall result must pass and 
 `DOJAH_REQUIRED_STEPS` result must be present and successful. Incomplete evidence remains under
 review. Terminal approved/rejected/failed results cannot be overwritten by later duplicate events.
 
-Dojah account registration is currently unavailable. No credentials or sandbox round trip have been
-tested. Until valid test configuration is supplied, widget settings are unavailable and users cannot
-submit a Dojah check. Do not fabricate a successful result or treat the mock-backed adapter tests as
+The project owner previously reported creating a Dojah sandbox widget and webhook subscription.
+Current provider and Render settings are not independently verified, and no credentialed sandbox
+round trip is recorded. Do not fabricate a successful result or treat mock-backed adapter tests as
 provider verification.
 
-The pending migration `20261209110000_kyc_provider_workflow` adds nullable `consentedAt` and
-`failureCode` columns. It has not been applied to every configured database; inspect each target's
-migration history before deploying it.
+The migration `20261209110000_kyc_provider_workflow` adds nullable `consentedAt` and `failureCode`
+columns. A prior read-only review reported it pending on the database inspected; inspect the current
+target's migration history before deploying it.

@@ -15,7 +15,10 @@ import { Input } from '@/components/ui/input';
 import { apiRequest } from '@/lib/api/client';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import type { KycStatus } from '@/features/kyc/types';
-import { registrationSchema, type RegistrationValues } from '@/features/auth/schemas/registration.schema';
+import {
+  registrationSchema,
+  type RegistrationValues,
+} from '@/features/auth/schemas/registration.schema';
 import { createSupabaseAccount } from '@/features/auth/services/registration.service';
 import { createSubmissionLock } from '@/features/auth/services/submission-lock';
 import { registrationErrorMessage } from '@/features/auth/services/registration-error';
@@ -198,12 +201,14 @@ export function RegistrationModal({
         const { data, error } = result;
         if (!active || error || !data.user?.email_confirmed_at) return;
         const verifiedEmail = data.user.email ?? '';
-        const verifiedFirstName = typeof data.user.user_metadata?.first_name === 'string'
-          ? data.user.user_metadata.first_name
-          : '';
-        const verifiedLastName = typeof data.user.user_metadata?.last_name === 'string'
-          ? data.user.user_metadata.last_name
-          : '';
+        const verifiedFirstName =
+          typeof data.user.user_metadata?.first_name === 'string'
+            ? data.user.user_metadata.first_name
+            : '';
+        const verifiedLastName =
+          typeof data.user.user_metadata?.last_name === 'string'
+            ? data.user.user_metadata.last_name
+            : '';
         setEmail(verifiedEmail);
         setFirstName(verifiedFirstName);
         setLastName(verifiedLastName);
@@ -426,10 +431,18 @@ export function RegistrationModal({
                           firstNameRef.current = element;
                           firstNameField.ref(element);
                         }}
-                        aria-describedby={registrationFormState.errors.firstName ? 'registration-first-name-error' : undefined}
+                        aria-describedby={
+                          registrationFormState.errors.firstName
+                            ? 'registration-first-name-error'
+                            : undefined
+                        }
                         aria-invalid={!!registrationFormState.errors.firstName}
                       />
-                      {registrationFormState.errors.firstName && <p className="text-[12px] text-danger" id="registration-first-name-error">{registrationFormState.errors.firstName.message}</p>}
+                      {registrationFormState.errors.firstName && (
+                        <p className="text-[12px] text-danger" id="registration-first-name-error">
+                          {registrationFormState.errors.firstName.message}
+                        </p>
+                      )}
                     </label>
                     <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
                       Last Name
@@ -439,10 +452,18 @@ export function RegistrationModal({
                         maxLength={80}
                         {...lastNameField}
                         placeholder="Enter last name"
-                        aria-describedby={registrationFormState.errors.lastName ? 'registration-last-name-error' : undefined}
+                        aria-describedby={
+                          registrationFormState.errors.lastName
+                            ? 'registration-last-name-error'
+                            : undefined
+                        }
                         aria-invalid={!!registrationFormState.errors.lastName}
                       />
-                      {registrationFormState.errors.lastName && <p className="text-[12px] text-danger" id="registration-last-name-error">{registrationFormState.errors.lastName.message}</p>}
+                      {registrationFormState.errors.lastName && (
+                        <p className="text-[12px] text-danger" id="registration-last-name-error">
+                          {registrationFormState.errors.lastName.message}
+                        </p>
+                      )}
                     </label>
                   </div>
                   <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
@@ -453,11 +474,17 @@ export function RegistrationModal({
                       {...emailField}
                       placeholder="Enter your email address"
                       type="email"
-                      aria-describedby={registrationFormState.errors.email ? 'registration-email-error' : undefined}
+                      aria-describedby={
+                        registrationFormState.errors.email ? 'registration-email-error' : undefined
+                      }
                       aria-invalid={!!registrationFormState.errors.email}
                     />
                   </label>
-                  {registrationFormState.errors.email && <p className="text-[12px] text-danger" id="registration-email-error">{registrationFormState.errors.email.message}</p>}
+                  {registrationFormState.errors.email && (
+                    <p className="text-[12px] text-danger" id="registration-email-error">
+                      {registrationFormState.errors.email.message}
+                    </p>
+                  )}
                   <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
                     Password
                     <span className="relative block">
@@ -466,16 +493,37 @@ export function RegistrationModal({
                         className="min-h-[42px] rounded-[7px] border-[#dfe5eb] px-2.5 py-2 pr-10 text-[15px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
                         placeholder="Create a password"
                         type={showPassword ? 'text' : 'password'}
-                        aria-describedby={registrationFormState.errors.password ? 'registration-password-error' : 'registration-password-hint'}
+                        aria-describedby={
+                          registrationFormState.errors.password
+                            ? 'registration-password-error'
+                            : 'registration-password-hint'
+                        }
                         aria-invalid={!!registrationFormState.errors.password}
                         {...registerRegistrationField('password')}
                       />
-                      <button aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-2 flex w-8 items-center justify-center text-[#667382]" onClick={() => setShowPassword((visible) => !visible)} type="button">
-                        {showPassword ? <EyeOff aria-hidden="true" className="size-4"/> : <Eye aria-hidden="true" className="size-4"/>}
+                      <button
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute inset-y-0 right-2 flex w-8 items-center justify-center text-[#667382]"
+                        onClick={() => setShowPassword((visible) => !visible)}
+                        type="button"
+                      >
+                        {showPassword ? (
+                          <EyeOff aria-hidden="true" className="size-4" />
+                        ) : (
+                          <Eye aria-hidden="true" className="size-4" />
+                        )}
                       </button>
                     </span>
                   </label>
-                  {registrationFormState.errors.password ? <p className="text-[12px] text-danger" id="registration-password-error">{registrationFormState.errors.password.message}</p> : <p className="-mt-1 text-[11px] text-[#778391]" id="registration-password-hint">Use at least 8 characters.</p>}
+                  {registrationFormState.errors.password ? (
+                    <p className="text-[12px] text-danger" id="registration-password-error">
+                      {registrationFormState.errors.password.message}
+                    </p>
+                  ) : (
+                    <p className="-mt-1 text-[11px] text-[#778391]" id="registration-password-hint">
+                      Use at least 8 characters.
+                    </p>
+                  )}
                   <label className="grid gap-1 text-[13px] font-medium text-[#394656]">
                     Confirm Password
                     <span className="relative block">
@@ -484,16 +532,35 @@ export function RegistrationModal({
                         className="min-h-[42px] rounded-[7px] border-[#dfe5eb] px-2.5 py-2 pr-10 text-[15px] placeholder:text-[#98a3af] focus:border-landing-blue focus:outline-2 focus:outline-[#28a8f233]"
                         placeholder="Confirm your password"
                         type={showConfirmPassword ? 'text' : 'password'}
-                        aria-describedby={registrationFormState.errors.confirmPassword ? 'registration-confirm-password-error' : undefined}
+                        aria-describedby={
+                          registrationFormState.errors.confirmPassword
+                            ? 'registration-confirm-password-error'
+                            : undefined
+                        }
                         aria-invalid={!!registrationFormState.errors.confirmPassword}
                         {...registerRegistrationField('confirmPassword')}
                       />
-                      <button aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} className="absolute inset-y-0 right-2 flex w-8 items-center justify-center text-[#667382]" onClick={() => setShowConfirmPassword((visible) => !visible)} type="button">
-                        {showConfirmPassword ? <EyeOff aria-hidden="true" className="size-4"/> : <Eye aria-hidden="true" className="size-4"/>}
+                      <button
+                        aria-label={
+                          showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                        }
+                        className="absolute inset-y-0 right-2 flex w-8 items-center justify-center text-[#667382]"
+                        onClick={() => setShowConfirmPassword((visible) => !visible)}
+                        type="button"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff aria-hidden="true" className="size-4" />
+                        ) : (
+                          <Eye aria-hidden="true" className="size-4" />
+                        )}
                       </button>
                     </span>
                   </label>
-                  {registrationFormState.errors.confirmPassword && <p className="text-[12px] text-danger" id="registration-confirm-password-error">{registrationFormState.errors.confirmPassword.message}</p>}
+                  {registrationFormState.errors.confirmPassword && (
+                    <p className="text-[12px] text-danger" id="registration-confirm-password-error">
+                      {registrationFormState.errors.confirmPassword.message}
+                    </p>
+                  )}
                   {errorMessage && (
                     <p className="text-[13px] text-danger" role="alert">
                       {errorMessage}
@@ -503,7 +570,9 @@ export function RegistrationModal({
                     className="mt-1 min-h-[44px] rounded-[7px] bg-landing-blue text-[15px] font-medium hover:bg-landing-blue/90"
                     disabled={isWorking || registrationFormState.isSubmitting}
                   >
-                    {isWorking || registrationFormState.isSubmitting ? 'Creating account…' : 'Confirm'}
+                    {isWorking || registrationFormState.isSubmitting
+                      ? 'Creating account…'
+                      : 'Confirm'}
                   </Button>
                 </form>
                 <p className="mt-3 text-center text-[13px] text-[#778391]">
@@ -530,7 +599,11 @@ export function RegistrationModal({
                   Please check your email
                 </h1>
                 <p className="text-center text-[13px] leading-5 text-[#778391]">
-                  We&apos;ve sent a code to {maskEmail(email)}
+                  Check your inbox for a verification code at {maskEmail(email)}.
+                </p>
+                <p className="mt-1 text-center text-[13px] leading-5 text-[#778391]">
+                  Can&apos;t find it? Check your Spam or Junk folder too. If it isn&apos;t there,
+                  give it a moment and try again.
                 </p>
                 <form className="mt-5 grid gap-2.5" noValidate onSubmit={verifyEmail}>
                   <div
