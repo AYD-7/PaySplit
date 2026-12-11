@@ -30,14 +30,18 @@ see [deployment](docs/deployment.md) and [project status](docs/project-status.md
 - Onboarding and a provider-independent KYC state model, with a Dojah sandbox adapter. Identity
   approval remains server-controlled.
 - Salary collection account setup through Paystack's test-mode Dedicated Virtual Account flow.
-  Paystack currently rejects the configured test DVA request for this business with HTTP 403; a
-  successful account provision is not established.
+  Paystack Support confirmed DVA is available only to registered businesses in Nigeria and in Live
+  Mode, while this assessment intentionally stays in Test Mode. The limitation and evidence are
+  documented in [Challenges and limitations](docs/CHALLENGES_AND_LIMITATIONS.md).
 - Owner-scoped Wallet and Beneficiary management. Beneficiary account numbers are encrypted at rest
   and displayed in masked form.
 - Fixed and percentage split rules, calculated using integer minor units. Percentages are based on
   original salary; fixed rules allocate in full or are skipped.
 - Salary receipt ingestion, duplicate protection, execution records, double-entry ledger postings,
   Wallet allocations and Beneficiary transfer reservations.
+- An opt-in mock payment adapter for a separate assessment demo API/database. It creates clearly
+  labeled simulated salary receipts and transfer outcomes through the same KYC, split and ledger
+  workflow; it is not enabled on the existing production deployment and does not move money.
 - Provider status reconciliation, transaction history and transaction detail views. A transfer is
   not shown as successful until confirmed by the provider.
 - Persisted notification records and user notification preferences. These records do not mean that
@@ -46,8 +50,9 @@ see [deployment](docs/deployment.md) and [project status](docs/project-status.md
   `ADMIN` role.
 
 Paystack and Dojah code is restricted to test/sandbox use. Provider adapters and financial flows
-have mock/fixture tests, not verified live-provider round trips. The current Paystack DVA 403 and
-deployment verification limits are described in [limitations](docs/CHALLENGES_AND_LIMITATIONS.md).
+have mock/fixture tests, not verified live-provider round trips. The Paystack DVA Test-Mode
+limitation and other deployment constraints are described in
+[Challenges and limitations](docs/CHALLENGES_AND_LIMITATIONS.md).
 
 ## Run locally
 

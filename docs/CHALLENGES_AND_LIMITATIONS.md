@@ -47,16 +47,25 @@ round trips.
   not independently prove the latest deployed release started successfully.
 - **Next step:** Verify deployment commit, logs and `/health` from the provider dashboards.
 
-## Paystack Dedicated Virtual Account eligibility
+## Paystack Dedicated Virtual Account Test-Mode Limitation
 
-- **What happened:** Test-mode `POST /dedicated_account` with `preferred_bank: test-bank` returned
-  HTTP 403, `Dedicated NUBAN is not available for your business`.
-- **Why:** The route and test-bank value match the reviewed testing guidance; Paystack has not
-  established the exact account-level eligibility cause.
-- **Response/status:** This is an external provider restriction/availability issue, not a successful
-  account integration. No fake account values or live mode are used.
-- **Next step:** Ask Paystack to confirm Test Mode DVA eligibility for the business account. Do not
-  present salary account creation as successful until a real sandbox request succeeds.
+Paystack Support confirmed that Dedicated Virtual Accounts (DVA) are available only to registered
+businesses in Nigeria and can only be accessed in Live Mode. The support response also linked to
+Paystack's
+[business upgrade guidance](https://support.paystack.com/en/articles/2128898#upgrade_your_starter_business).
+
+The PaySplit assessment integration was intentionally kept in Test Mode. As a result, actual
+Paystack DVA provisioning could not be demonstrated in the assessment environment. This reflects the
+provider eligibility and mode limitation confirmed by Support; it is not evidence that PaySplit's
+salary-processing implementation is broken, nor a claim that DVA is unavailable to every business or
+in every test environment.
+
+An opt-in mock payment provider was introduced to demonstrate the salary-receipt, split-execution,
+ledger, Wallet allocation, Beneficiary transfer, and transaction-history workflows without
+processing real money. Mock activity is explicitly simulated and does not create a real bank account
+or represent a real payment. The supporting
+[Paystack Support email screenshot](evidence/paystack-dva-test-mode-limitation.png) is included as
+assessment evidence.
 
 ## Paystack identity and Dojah KYC
 

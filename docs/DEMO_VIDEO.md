@@ -5,16 +5,24 @@
 Aim for about four minutes. Use a prepared account and existing demo data; do not trigger real
 payments or transfers.
 
-| Time      | Segment                  | What to show or explain                                                                                                                                                                        |
-| --------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0:00–0:25 | Introduction             | State the salary allocation problem and explain that PaySplit turns user rules into ledger-backed allocations after payment confirmation.                                                      |
-| 0:25–0:55 | Landing and account flow | Show the landing page and briefly describe registration, email verification and Supabase Auth. Avoid showing personal credentials.                                                             |
-| 0:55–1:25 | Onboarding and KYC       | Show the KYC status/workflow and explain that server-side provider verification controls approval. Do not claim a provider pass unless the demo account has a verified provider result.        |
-| 1:25–2:05 | Destinations             | Show Wallets and Beneficiaries, noting the external account number is masked and encrypted at rest.                                                                                            |
-| 2:05–2:40 | Split rules              | Configure or describe one percentage and one fixed rule; explain original-salary basis and full-or-skip fixed behavior.                                                                        |
-| 2:40–3:25 | Financial model          | Use transaction history to point out salary receipts, allocations and transfer status. Explain balanced integer-minor-unit postings and why a transfer is pending until provider confirmation. |
-| 3:25–3:50 | Admin and limitations    | If privately provisioned, show the read-only admin overview. State Paystack/Dojah sandbox limits and the known DVA 403.                                                                        |
-| 3:50–4:00 | Close                    | Point viewers to the public repository and setup/testing documentation.                                                                                                                        |
+| Time      | Segment                   | What to show or explain                                                                                                                                                                     |
+| --------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00–0:25 | Introduction              | State the salary allocation problem and explain that PaySplit turns user rules into ledger-backed allocations after payment confirmation.                                                   |
+| 0:25–0:55 | Landing and account flow  | Show registration, email verification and Supabase Auth. Avoid showing personal credentials.                                                                                                |
+| 0:55–1:25 | Onboarding and KYC        | Show KYC status/workflow. Explain that server-side provider verification controls approval; only show an approved state if it has a real verified result.                                   |
+| 1:25–2:05 | Destinations              | Show Wallets and Beneficiaries, noting that beneficiary account numbers are encrypted at rest and masked.                                                                                   |
+| 2:05–2:35 | Split rules               | Show one percentage and one fixed rule; explain original-salary basis and full-or-skip fixed behavior.                                                                                      |
+| 2:35–3:25 | Demo salary and transfers | In the isolated mock deployment, show the account disclaimer, simulate a salary, then show Wallet allocation, pending Beneficiary transfer and one selected success/failure outcome.        |
+| 3:25–3:50 | Admin and limitations     | If privately provisioned, show the admin overview. State that mock activity is simulated, the existing deployment stays on Paystack, and a real Paystack sandbox round trip has not passed. |
+| 3:50–4:00 | Close                     | Point viewers to the public repository and setup/testing documentation.                                                                                                                     |
 
 Keep the finished video between 3 and 5 minutes. Replace the link placeholder above and the one in
-the root README after recording; do not describe mocked provider tests as a real sandbox round trip.
+the root README after recording. Use a separate demo API/database; do not record production data or
+describe simulated provider outcomes as a real sandbox round trip.
+
+The salary payment shown through the mock provider is simulated. It is used because Paystack Support
+confirmed the DVA limitation described in
+[Challenges and limitations](CHALLENGES_AND_LIMITATIONS.md). The mock flow demonstrates PaySplit's
+internal financial workflow; it is not a real bank transfer or Paystack DVA transaction. The
+supporting email screenshot is available in
+[support email screenshot](evidence/paystack-dva-test-mode-limitation.png).
