@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -8,6 +7,7 @@ import { useState } from 'react';
 
 import { apiRequest } from '@/lib/api/client';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { BrandLogoLink } from './brand-logo-link';
 
 const links = [
   ['Dashboard', '/dashboard'],
@@ -42,10 +42,7 @@ export function WorkspaceHeader({ active }: { active: 'split-rules' | 'settings'
   return (
     <header className="sticky top-0 z-20 border-b border-[#e8edf1] bg-white">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 lg:px-8">
-        <Link href="/dashboard" className="flex items-center gap-2" aria-label="PaySplit dashboard">
-          <Image src="/icons/logo.svg" alt="PaySplit" width={22} height={22} />
-          <span className="font-arimo text-sm font-semibold text-[#17212b]">PaySplit</span>
-        </Link>
+        <BrandLogoLink href="/dashboard" />
 
         <nav aria-label="Main navigation" className="hidden items-center gap-7 md:flex">
           {links.map(([label, href]) => {

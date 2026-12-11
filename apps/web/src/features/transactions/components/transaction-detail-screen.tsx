@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { useParams } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
+import { BrandLogoLink } from '@/features/shared/components/brand-logo-link';
 import { formatMinorUnits } from '@/lib/format-money';
 import { useTransactionDetails } from '../hooks/use-transaction-details';
 
@@ -36,12 +37,7 @@ function TransactionDetail() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[1280px] flex-col px-5 sm:px-8">
       <header className="flex min-h-[82px] items-center justify-between border-b border-border">
-        <Link
-          className="inline-block text-xl font-bold tracking-[-.04em] text-accent no-underline"
-          href="/dashboard"
-        >
-          PaySplit
-        </Link>
+        <BrandLogoLink href="/dashboard" />
         <Link
           className="inline-flex min-h-[38px] items-center rounded-[7px] border border-border bg-transparent px-3 text-foreground no-underline"
           href="/transactions"

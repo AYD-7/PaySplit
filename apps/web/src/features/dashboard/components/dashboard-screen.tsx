@@ -24,6 +24,7 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BrandLogoLink } from '@/features/shared/components/brand-logo-link';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { formatMinorUnits } from '@/lib/format-money';
 import { useDashboardData } from '../hooks/use-dashboard-data';
@@ -89,17 +90,7 @@ export function DashboardScreen() {
     <main className="min-h-screen bg-[#f4f7fa] text-[#18212b]">
       <header className="sticky top-0 z-30 border-b border-[#e7ebef] bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-5 px-4 sm:px-7 lg:px-9">
-          <Link
-            className="flex shrink-0 items-center gap-2 font-semibold tracking-[-.035em]"
-            href="/dashboard"
-          >
-            <span className="grid size-7 place-items-center rounded-lg bg-[#28a8f2] text-white">
-              <WalletCards aria-hidden="true" size={16} />
-            </span>
-            <span>
-              Pay<span className="text-[#28a8f2]">Split</span>
-            </span>
-          </Link>
+          <BrandLogoLink href="/dashboard" />
 
           <nav aria-label="Main navigation" className="hidden h-full items-center gap-1 md:flex">
             {navigation.map(({ label, href, icon: Icon }, index) => (

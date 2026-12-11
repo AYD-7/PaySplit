@@ -1,7 +1,6 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import Image from 'next/image';
 import { Bell, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,6 +13,7 @@ import { KycProfileBasicsStep } from './kyc-profile-basics-step';
 import { KycProgressRail } from './kyc-progress-rail';
 import { useKycWorkflow } from '../hooks/use-kyc-workflow';
 import type { KycSubmission } from '../types';
+import { BrandLogoLink } from '@/features/shared/components/brand-logo-link';
 
 const activeStatuses = ['IN_PROGRESS', 'PENDING', 'REVIEW', 'REQUIRES_REVIEW'];
 const navigation = [
@@ -71,9 +71,7 @@ export function KycScreen() {
     <main className="min-h-screen bg-[#f8fafc] text-[#171c21]">
       <header className="border-b border-[#e6eaee] bg-white">
         <div className="mx-auto flex min-h-[58px] w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-7">
-          <Link aria-label="PaySplit home" className="shrink-0" href="/dashboard">
-            <Image alt="PaySplit" height={34} src="/icons/logo-dark.svg" width={150} />
-          </Link>
+          <BrandLogoLink href="/dashboard" />
           <nav aria-label="Dashboard navigation" className="hidden items-center gap-5 sm:flex">
             {navigation.map((item) => (
               <Link

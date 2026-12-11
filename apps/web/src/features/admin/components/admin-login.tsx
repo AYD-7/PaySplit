@@ -1,12 +1,12 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { getSupabaseBrowserClient, setRememberSession } from '@/lib/supabase/client';
 import { adminRequest } from '../admin-client';
+import { BrandLogoLink } from '@/features/shared/components/brand-logo-link';
 
 export function AdminLogin() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export function AdminLogin() {
   }
 
   return <main className="min-h-screen bg-white text-[#18212b]">
-    <header className="flex h-[54px] items-center border-b border-[#e8edf1] px-5"><Image src="/icons/logo.svg" alt="" width={20} height={20}/><span className="ml-2 text-sm font-semibold">Paysplit</span></header>
+    <header className="flex h-[54px] items-center border-b border-[#e8edf1] px-5"><BrandLogoLink href="/" /></header>
     <section className="mx-auto flex min-h-[calc(100vh-54px)] max-w-[390px] flex-col justify-center px-4 pb-16">
       <h1 className="text-center text-[19px] font-semibold">Welcome back!</h1>
       <p className="mt-1 text-center text-sm text-[#687686]">Please enter your details, to log in to your account</p>
