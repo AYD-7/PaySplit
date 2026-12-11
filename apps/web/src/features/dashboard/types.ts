@@ -49,6 +49,11 @@ export type Collection = {
   currency: string;
   provider: string | null;
 };
+export type DemoStatus = {
+  enabled: boolean;
+  provider: string;
+  maxSalaryAmountMinor: string;
+};
 export type Kyc = { status: string; providerConfigured: boolean };
 export type Transaction = {
   id: string;

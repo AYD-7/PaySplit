@@ -1,19 +1,23 @@
-import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+  ConflictException,
+} from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { CollectionAccountStatus, LedgerAccountType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { decryptPayoutAccount, encryptPayoutAccount } from '../beneficiaries/payout-crypto.js';
-import {
-  PaystackClient,
-  PaystackHttpError,
-  type PaystackDedicatedAccount,
-} from './paystack.client.js';
+import { PaystackClient, type PaystackDedicatedAccount } from './paystack.client.js';
+import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 
 @Injectable()
 export class CollectionAccountsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly paystack: PaystackClient,
+    @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
   ) {}
 
   async get(userId: string) {
@@ -47,11 +51,16 @@ export class CollectionAccountsService {
   }
 
   async provision(userId: string, input: { firstName: string; lastName: string; phone: string }) {
+    const providerName = this.provider.name;
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, email: true, profile: true, collectionAccount: true },
     });
     if (!user) throw new NotFoundException('User not found');
+    if (user.collectionAccount && user.collectionAccount.provider !== providerName) {
+      if (user.collectionAccount.status !== CollectionAccountStatus.FAILED)
+        throw new ConflictException('Collection account belongs to a different payment provider');
+    }
     if (user.collectionAccount?.status === CollectionAccountStatus.ACTIVE) return this.get(userId);
     await this.prisma.userProfile.upsert({
       where: { userId },
@@ -85,7 +94,7 @@ export class CollectionAccountsService {
         ? await tx.collectionAccount.update({
             where: { id: existing.id },
             data: {
-              provider: 'PAYSTACK',
+              provider: providerName,
               currency: 'NGN',
               status: CollectionAccountStatus.PENDING,
               isActive: false,
@@ -96,7 +105,7 @@ export class CollectionAccountsService {
         : await tx.collectionAccount.create({
             data: {
               userId,
-              provider: 'PAYSTACK',
+              provider: providerName,
               currency: 'NGN',
               status: CollectionAccountStatus.PENDING,
             },
@@ -121,6 +130,10 @@ export class CollectionAccountsService {
     });
     let account = reservation.account;
     if (!reservation.shouldProvision) {
+      if (providerName === 'MOCK' && account.status === CollectionAccountStatus.PENDING) {
+        await this.activateDemo(account.id);
+        return this.get(userId);
+      }
       // A pending provider result is reconciled with a read; it is never created a second time.
       if (account.providerCustomerCode) {
         const customer = await this.paystack.fetchCustomer(account.providerCustomerCode);
@@ -129,39 +142,22 @@ export class CollectionAccountsService {
       }
       return this.get(userId);
     }
-    let customerCode = account.providerCustomerCode;
     try {
-      if (!customerCode) {
-        let customer: Awaited<ReturnType<PaystackClient['fetchCustomerByEmail']>> | null = null;
-        try {
-          customer = await this.paystack.fetchCustomerByEmail(user.email);
-        } catch (error) {
-          if (!(error instanceof PaystackHttpError && error.statusCode === 404)) throw error;
-        }
-        customer ??= await this.paystack.createCustomer({
-          email: user.email,
-          firstName: input.firstName,
-          lastName: input.lastName,
-          phone: input.phone,
-        });
-        customerCode = customer.customer_code;
-        account = await this.prisma.collectionAccount.update({
-          where: { id: account.id },
-          data: {
-            providerCustomerCode: customerCode,
-            status: CollectionAccountStatus.PENDING,
-          },
-        });
-      }
-      const customer = await this.paystack.fetchCustomer(customerCode);
-      const result =
-        customer.dedicated_account?.assigned &&
-        customer.dedicated_account.active &&
-        customer.dedicated_account.account_number
-          ? customer.dedicated_account
-          : await this.paystack.createDedicatedAccount(customerCode);
-      if (result.assigned && result.active && result.account_number)
-        await this.activate(account.id, result);
+      const result = await this.provider.provisionCollectionAccount({
+        email: user.email,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        phone: input.phone,
+        providerCustomerCode: account.providerCustomerCode,
+        onCustomerCode: async (providerCustomerCode) => {
+          account = await this.prisma.collectionAccount.update({
+            where: { id: account.id },
+            data: { providerCustomerCode, status: CollectionAccountStatus.PENDING },
+          });
+        },
+      });
+      if (providerName === 'MOCK') await this.activateDemo(account.id);
+      else if (result.account) await this.activate(account.id, result.account);
       return this.get(userId);
     } catch (error) {
       if (error instanceof ServiceUnavailableException) throw error;
@@ -254,6 +250,24 @@ export class CollectionAccountsService {
         accountNumberLast4: dva.account_number.slice(-4),
         bankName: dva.bank?.name ?? 'Test Bank',
         currency: dva.currency,
+      },
+    });
+  }
+
+  private async activateDemo(id: string) {
+    await this.prisma.collectionAccount.update({
+      where: { id },
+      data: {
+        provider: 'MOCK',
+        providerCustomerCode: null,
+        providerAccountId: null,
+        status: CollectionAccountStatus.ACTIVE,
+        isActive: true,
+        accountName: 'PaySplit Demo Account',
+        accountNumberCiphertext: null,
+        accountNumberLast4: null,
+        bankName: 'Demo only',
+        currency: 'NGN',
       },
     });
   }

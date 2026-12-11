@@ -38,6 +38,9 @@ type SalarySetupWizardProps = {
   provisionError?: string;
   onProvision: (input: { firstName: string; lastName: string; phone: string }) => Promise<unknown>;
   onRefresh: () => void;
+  demoEnabled: boolean;
+  demoPending: boolean;
+  onSimulateSalary: (amountMinor: string, idempotencyKey: string) => Promise<unknown>;
 };
 
 /** Guides users through saved profile details, provider account assignment, and existing splits. */
@@ -55,9 +58,16 @@ export function SalarySetupWizard({
   provisionError,
   onProvision,
   onRefresh,
+  demoEnabled,
+  demoPending,
+  onSimulateSalary,
 }: SalarySetupWizardProps) {
   const reduceMotion = useReducedMotion();
   const [step, setStep] = useState(0);
+  const [demoAmountMinor, setDemoAmountMinor] = useState('25000000');
+  const [demoIdempotencyKey, setDemoIdempotencyKey] = useState<string | null>(null);
+  const [demoMessage, setDemoMessage] = useState('');
+  const [demoError, setDemoError] = useState('');
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: { firstName: '', lastName: '', phone: '' },
@@ -258,15 +268,26 @@ export function SalarySetupWizard({
                       <Check size={15} /> Account active
                     </div>
                     <p className="mb-0 mt-3 text-sm font-semibold text-[#26323d]">
-                      {collection.bankName ?? 'Collection account'}
+                      {collection.provider === 'MOCK'
+                        ? 'PaySplit Demo Account'
+                        : (collection.bankName ?? 'Collection account')}
                     </p>
                     <p className="mb-0 mt-1 text-xs text-[#6f7b85]">
-                      {collection.accountName ?? 'Account holder'} ·{' '}
-                      {collection.accountNumberMasked ?? 'Account number hidden'}
+                      {collection.provider === 'MOCK'
+                        ? 'Simulated account · no bank account number'
+                        : `${collection.accountName ?? 'Account holder'} · ${collection.accountNumberMasked ?? 'Account number hidden'}`}
                     </p>
                     <p className="mb-0 mt-1 text-[10px] text-[#8a959e]">
-                      {collection.currency} · Paystack test mode
+                      {collection.provider === 'MOCK'
+                        ? `${collection.currency} · Demo only; cannot receive real bank transfers`
+                        : `${collection.currency} · Paystack test mode`}
                     </p>
+                    {collection.provider === 'MOCK' && (
+                      <p className="mb-0 mt-2 rounded-md bg-[#fff7e5] px-2.5 py-2 text-[10px] leading-4 text-[#775a1b]">
+                        PaySplit Demo Account. This simulated account cannot receive real bank
+                        transfers.
+                      </p>
+                    )}
                   </div>
                 ) : collection?.status === 'PENDING' ? (
                   <div className="rounded-lg border border-[#f0e3c2] bg-[#fffaf0] p-4">
@@ -408,6 +429,76 @@ export function SalarySetupWizard({
                   Only confirmed salary receipts can trigger allocation. Expected or pending account
                   information does not create a payment or ledger entry.
                 </p>
+                {demoEnabled &&
+                  collection?.provider === 'MOCK' &&
+                  collection.status === 'ACTIVE' && (
+                    <div className="grid gap-2 rounded-lg border border-[#cfe8f8] bg-[#f5fbff] p-3">
+                      <div>
+                        <p className="m-0 text-xs font-semibold text-[#26323d]">
+                          Demo salary payment
+                        </p>
+                        <p className="mb-0 mt-1 text-[10px] leading-4 text-[#71808b]">
+                          Simulated amount in kobo (up to ₦5,000,000). No bank transfer is made.
+                        </p>
+                      </div>
+                      <label
+                        className="grid gap-1 text-[11px] font-medium text-[#53606d]"
+                        htmlFor="demo-salary-amount"
+                      >
+                        Amount in kobo
+                        <Input
+                          id="demo-salary-amount"
+                          inputMode="numeric"
+                          max="500000000"
+                          min="1"
+                          onChange={(event) => {
+                            setDemoAmountMinor(event.target.value);
+                            setDemoIdempotencyKey(null);
+                            setDemoMessage('');
+                            setDemoError('');
+                          }}
+                          pattern="[0-9]*"
+                          value={demoAmountMinor}
+                        />
+                      </label>
+                      {demoError && (
+                        <p className="m-0 text-[11px] text-red-700" role="alert">
+                          {demoError}
+                        </p>
+                      )}
+                      {demoMessage && (
+                        <p className="m-0 text-[11px] text-[#238252]" role="status">
+                          {demoMessage}
+                        </p>
+                      )}
+                      <Button
+                        className="min-h-10 bg-[#31a8f3] text-[12px] hover:bg-[#168fd4]"
+                        disabled={demoPending || !/^[1-9]\d*$/.test(demoAmountMinor)}
+                        onClick={async () => {
+                          setDemoError('');
+                          setDemoMessage('');
+                          try {
+                            const idempotencyKey = demoIdempotencyKey ?? crypto.randomUUID();
+                            setDemoIdempotencyKey(idempotencyKey);
+                            await onSimulateSalary(demoAmountMinor, idempotencyKey);
+                            setDemoMessage(
+                              'Simulated salary recorded. Review the receipt and allocations in Transactions.',
+                            );
+                            setDemoIdempotencyKey(null);
+                          } catch (error) {
+                            setDemoError(
+                              error instanceof Error
+                                ? error.message
+                                : 'Could not record the demo salary.',
+                            );
+                          }
+                        }}
+                        type="button"
+                      >
+                        {demoPending ? 'Recording…' : 'Simulate salary payment'}
+                      </Button>
+                    </div>
+                  )}
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     className="min-h-10 border-[#dfe5eb] text-[12px]"

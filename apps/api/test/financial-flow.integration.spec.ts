@@ -13,6 +13,8 @@ import { BeneficiariesService } from '../src/beneficiaries/beneficiaries.service
 import { encryptPayoutAccount } from '../src/beneficiaries/payout-crypto.js';
 import { LedgerService } from '../src/ledger/ledger.service.js';
 import { CollectionAccountsService } from '../src/payments/collection-accounts.service.js';
+import { DemoPaymentsService } from '../src/payments/demo-payments.service.js';
+import { MockPaymentProvider } from '../src/payments/mock-payment.provider.js';
 import { PaystackWebhookService } from '../src/payments/paystack-webhook.service.js';
 import { SplitExecutionService } from '../src/payments/split-execution.service.js';
 import { TransactionsService } from '../src/transactions/transactions.service.js';
@@ -29,7 +31,7 @@ function duplicateError() {
   return error;
 }
 
-function memoryPrisma(userId: string) {
+function memoryPrisma(userId: string, provider = 'PAYSTACK', kycStatus = 'APPROVED') {
   const state = {
     wallet: null as any,
     beneficiary: null as any,
@@ -53,12 +55,13 @@ function memoryPrisma(userId: string) {
   const collection = {
     id: 'collection-1',
     userId,
-    provider: 'PAYSTACK',
-    providerCustomerCode: 'CUS_test',
+    provider,
+    providerCustomerCode: provider === 'PAYSTACK' ? 'CUS_test' : null,
     status: 'ACTIVE',
     isActive: true,
     currency: 'NGN',
-    accountNumberCiphertext: encryptPayoutAccount('0123456789'),
+    accountNumberCiphertext: provider === 'PAYSTACK' ? encryptPayoutAccount('0123456789') : null,
+    accountNumberLast4: provider === 'PAYSTACK' ? '6789' : null,
     ledgerAccountId: 'collection-ledger',
     ledgerAccount: { id: 'collection-ledger', currency: 'NGN' },
   };
@@ -163,6 +166,22 @@ function memoryPrisma(userId: string) {
       }),
     },
     payment: {
+      findUnique: vi.fn(async ({ where }: any) => {
+        const row = state.payments.find((item) => item.idempotencyKey === where.idempotencyKey);
+        if (!row) return null;
+        const receipt = state.receipts.find((item) => item.paymentId === row.id);
+        return {
+          ...row,
+          salaryReceipt: receipt
+            ? {
+                ...receipt,
+                splitExecution: receipt.splitExecutionId
+                  ? currentExecution(receipt.splitExecutionId)
+                  : null,
+              }
+            : null,
+        };
+      }),
       create: vi.fn(async ({ data }: any) => {
         const row = {
           id: `payment-${state.payments.length + 1}`,
@@ -240,7 +259,7 @@ function memoryPrisma(userId: string) {
     },
     kYCVerification: {
       findFirst: vi.fn(async ({ where }: any) =>
-        where.userId === userId ? { id: 'kyc-approved', status: 'APPROVED', createdAt: now } : null,
+        where.userId === userId ? { id: 'kyc-status', status: kycStatus, createdAt: now } : null,
       ),
     },
     splitRule: {
@@ -623,6 +642,7 @@ describe('financial workflow integration (fixtures; no provider network calls)',
     });
 
     const provider = {
+      name: 'PAYSTACK',
       verifyTransaction: vi.fn().mockResolvedValue({
         id: 9001,
         reference: 'salary-ref-9001',
@@ -662,6 +682,7 @@ describe('financial workflow integration (fixtures; no provider network calls)',
     const collectionAccounts = new CollectionAccountsService(
       fixture.prisma,
       provider as unknown as PaystackClient,
+      provider as never,
     );
     const webhook = new PaystackWebhookService(
       fixture.prisma,
@@ -809,5 +830,139 @@ describe('financial workflow integration (fixtures; no provider network calls)',
     );
     expect(fixture.state.allocations).toHaveLength(3);
     expect(provider.initiateTransfer).toHaveBeenCalledTimes(2);
+  });
+
+  it('runs a demo salary through shared ledger allocation and mock transfer reconciliation', async () => {
+    vi.stubEnv('PAYOUT_ENCRYPTION_KEY', Buffer.alloc(32, 9).toString('base64'));
+    const userId = 'user-mock-flow';
+    const fixture = memoryPrisma(userId, 'MOCK');
+    const provider = new MockPaymentProvider();
+    const ledger = new LedgerService(fixture.prisma);
+    const execution = new SplitExecutionService(fixture.prisma, ledger, provider);
+    const wallets = new WalletsService(fixture.prisma);
+    const beneficiaries = new BeneficiariesService(fixture.prisma);
+    const rules = new SplitRulesService(fixture.prisma);
+    const wallet = await wallets.create(userId, {
+      name: 'Demo savings',
+      category: 'Savings',
+      currency: 'NGN',
+    });
+    const successfulBeneficiary = await beneficiaries.create(userId, {
+      name: 'Demo rent',
+      category: 'Housing',
+      bankCode: '058',
+      bankName: 'Demo bank',
+      accountName: 'Demo recipient one',
+      accountNumber: '1234567890',
+      currency: 'NGN',
+    });
+    const failedBeneficiary = await beneficiaries.create(userId, {
+      name: 'Demo utilities',
+      category: 'Bills',
+      bankCode: '058',
+      bankName: 'Demo bank',
+      accountName: 'Demo recipient two',
+      accountNumber: '1234567891',
+      currency: 'NGN',
+    });
+    await rules.create(userId, {
+      name: 'Demo savings',
+      destinationType: 'WALLET',
+      destinationId: wallet.id,
+      method: 'FIXED',
+      fixedMinor: '300000',
+      priority: 1,
+    });
+    await rules.create(userId, {
+      name: 'Demo rent',
+      destinationType: 'BENEFICIARY',
+      destinationId: successfulBeneficiary.id,
+      method: 'FIXED',
+      fixedMinor: '200000',
+      priority: 2,
+    });
+    await rules.create(userId, {
+      name: 'Demo utilities',
+      destinationType: 'BENEFICIARY',
+      destinationId: failedBeneficiary.id,
+      method: 'FIXED',
+      fixedMinor: '100000',
+      priority: 3,
+    });
+
+    const demo = new DemoPaymentsService(fixture.prisma, execution, provider);
+    expect(demo.status().enabled).toBe(true);
+    const salary = await demo.createSalaryPayment(userId, 1_000_000n, 'mock-flow-key-1');
+    expect(fixture.state.receipts).toHaveLength(1);
+    expect(fixture.state.payments[0]).toMatchObject({ provider: 'MOCK', status: 'CONFIRMED' });
+    expect(fixture.state.payments[0].metadata).toMatchObject({ simulated: true, demo: true });
+    expect(fixture.state.allocations).toHaveLength(3);
+    expect(fixture.state.transfers).toHaveLength(2);
+    expect(fixture.state.transfers.every((transfer: any) => transfer.status === 'PROCESSING')).toBe(
+      true,
+    );
+    expect(fixture.state.ledgerTransactions).toHaveLength(4);
+
+    await demo.simulateTransferOutcome(userId, fixture.state.transfers[0].id, 'success');
+    await demo.simulateTransferOutcome(userId, fixture.state.transfers[1].id, 'failed');
+    expect(
+      fixture.state.transfers
+        .map((transfer: any) => transfer.status)
+        .sort((first: string, second: string) => first.localeCompare(second)),
+    ).toEqual(['FAILED', 'SUCCEEDED']);
+    const walletCredits = fixture.state.ledgerEntries
+      .filter((entry: any) => entry.ledgerAccountId === 'wallet-ledger')
+      .reduce((sum: bigint, entry: any) => sum + entry.amountMinor, 0n);
+    expect(walletCredits).toBe(300_000n);
+
+    const history = await new TransactionsService(fixture.prisma).list(userId, {
+      page: 1,
+      limit: 20,
+    });
+    expect(
+      history.items.some((item: any) => item.type === 'SALARY_RECEIPT' && item.details.simulated),
+    ).toBe(true);
+    expect(
+      history.items
+        .filter((item: any) => item.type === 'BENEFICIARY_TRANSFER')
+        .every((item: any) => item.details.simulated),
+    ).toBe(true);
+    for (const posting of fixture.state.ledgerTransactions) {
+      const debit = posting.entries
+        .filter((entry: any) => entry.direction === LedgerDirection.DEBIT)
+        .reduce((sum: bigint, entry: any) => sum + entry.amountMinor, 0n);
+      const credit = posting.entries
+        .filter((entry: any) => entry.direction === LedgerDirection.CREDIT)
+        .reduce((sum: bigint, entry: any) => sum + entry.amountMinor, 0n);
+      expect(debit).toBe(credit);
+    }
+    expect(salary.id).toBeTruthy();
+    await expect(
+      demo.simulateTransferOutcome('another-user', fixture.state.transfers[0].id, 'success'),
+    ).rejects.toThrow(NotFoundException);
+    await expect(
+      execution.reconcileTransfer(userId, fixture.state.transfers[0].id),
+    ).rejects.toThrow('Use the demo outcome action');
+  });
+
+  it('records a simulated receipt but blocks allocation when server-side KYC is not approved', async () => {
+    vi.stubEnv('PAYOUT_ENCRYPTION_KEY', Buffer.alloc(32, 9).toString('base64'));
+    const userId = 'user-mock-kyc-block';
+    const fixture = memoryPrisma(userId, 'MOCK', 'PENDING');
+    const provider = new MockPaymentProvider();
+    const execution = new SplitExecutionService(
+      fixture.prisma,
+      new LedgerService(fixture.prisma),
+      provider,
+    );
+    const demo = new DemoPaymentsService(fixture.prisma, execution, provider);
+
+    const result = await demo.createSalaryPayment(userId, 100_000n, 'mock-kyc-key-1');
+
+    expect(result).toMatchObject({ status: 'BLOCKED', allocatedMinor: '0' });
+    expect(fixture.state.receipts).toHaveLength(1);
+    expect(fixture.state.allocations).toHaveLength(0);
+    expect(fixture.state.transfers).toHaveLength(0);
+    expect(fixture.state.ledgerTransactions).toHaveLength(1);
   });
 });

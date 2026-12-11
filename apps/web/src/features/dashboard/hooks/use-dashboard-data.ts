@@ -6,6 +6,7 @@ import type {
   Beneficiary,
   Collection,
   DashboardSummary,
+  DemoStatus,
   Kyc,
   Notification,
   Rule,
@@ -46,6 +47,10 @@ export function useDashboardData(search = '') {
     queryKey: ['dashboard-summary'],
     queryFn: () => apiRequest<DashboardSummary>('/dashboard/summary'),
   });
+  const demoStatus = useQuery({
+    queryKey: ['demo-status'],
+    queryFn: () => apiRequest<DemoStatus>('/demo/status'),
+  });
   const notifications = useQuery({
     queryKey: ['notifications'],
     queryFn: () => apiRequest<Notification[]>('/notifications'),
@@ -75,6 +80,20 @@ export function useDashboardData(search = '') {
     mutationFn: (ruleId: string) => apiRequest(`/split-rules/${ruleId}/pause`, { method: 'PATCH' }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['split-rules'] }),
   });
+  const simulateSalary = useMutation({
+    mutationFn: (input: { amountMinor: string; idempotencyKey: string }) =>
+      apiRequest('/demo/salary-payments', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': input.idempotencyKey },
+        body: JSON.stringify({ amountMinor: input.amountMinor }),
+      }),
+    onSuccess: async () =>
+      Promise.all([
+        cache.invalidateQueries({ queryKey: ['transactions'] }),
+        cache.invalidateQueries({ queryKey: ['wallets'] }),
+        cache.invalidateQueries({ queryKey: ['dashboard-summary'] }),
+      ]),
+  });
 
   return {
     me,
@@ -85,9 +104,11 @@ export function useDashboardData(search = '') {
     kyc,
     transactions,
     summary,
+    demoStatus,
     notifications,
     provision,
     run,
     pause,
+    simulateSalary,
   };
 }

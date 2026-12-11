@@ -265,6 +265,11 @@ export function TransactionHistory() {
                             <div>
                               <p className="m-0 text-sm font-medium text-[#26323d]">
                                 {formatType(item.type)}
+                                {item.details.simulated && (
+                                  <span className="ml-2 rounded-full bg-[#fff2d3] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#8b6517]">
+                                    Demo
+                                  </span>
+                                )}
                               </p>
                               <p className="m-0 mt-1 max-w-[200px] truncate text-xs text-[#89939d]">
                                 {getDestination(item)}
@@ -311,6 +316,11 @@ export function TransactionHistory() {
                         <div className="min-w-0">
                           <p className="m-0 truncate text-sm font-medium text-[#26323d]">
                             {formatType(item.type)}
+                            {item.details.simulated && (
+                              <span className="ml-2 rounded-full bg-[#fff2d3] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#8b6517]">
+                                Demo
+                              </span>
+                            )}
                           </p>
                           <p className="m-0 mt-1 truncate text-xs text-[#89939d]">
                             {getDestination(item)}

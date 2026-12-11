@@ -13,3 +13,9 @@ export function runSalaryAllocation(id: string) {
 export function reconcileTransfer(id: string) {
   return apiRequest(`/transactions/${encodeURIComponent(id)}/reconcile`, { method: 'POST' });
 }
+export function simulateTransferOutcome(id: string, status: 'success' | 'failed') {
+  return apiRequest(`/demo/transfers/${encodeURIComponent(id)}/outcome`, {
+    method: 'POST',
+    body: JSON.stringify({ status }),
+  });
+}

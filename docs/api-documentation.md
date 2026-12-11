@@ -19,11 +19,19 @@ name, and phone when provided.
 | Notifications       | `GET /notifications`                                                                                                              |
 | Dashboard           | `GET /dashboard/summary`                                                                                                          |
 | Transactions        | `GET /transactions`, `GET /transactions/:id`, `POST /transactions/:receiptId/run-now`, `POST /transactions/:transferId/reconcile` |
+| Demo payments       | `GET /demo/status`, `POST /demo/salary-payments`, `POST /demo/transfers/:transferId/outcome`                                      |
 | Provider webhooks   | `POST /webhooks/paystack`, `POST /webhooks/dojah`                                                                                 |
 
 `GET /transactions` accepts `page`, `limit` (1–100), `type`, `status`, and `search` filters.
-Supported types are `SALARY_RECEIPT`, `WALLET_ALLOCATION`, and `BENEFICIARY_TRANSFER`. Money is
-serialized as integer minor-unit strings. A transaction response includes fields such as:
+
+Demo routes require the normal authenticated user session. The salary route also requires an
+`Idempotency-Key` header and a positive integer `amountMinor` string no greater than 500,000,000
+kobo. It is enabled only by the API's server-side mock/demo configuration. A transfer outcome can
+only be simulated for an owner-scoped transfer recorded with provider `MOCK` and in an initiated
+reconcilable state. See [payment integration](integrations/payments.md) for demo database isolation
+and simulated-payment limitations. Supported types are `SALARY_RECEIPT`, `WALLET_ALLOCATION`, and
+`BENEFICIARY_TRANSFER`. Money is serialized as integer minor-unit strings. A transaction response
+includes fields such as:
 
 `GET /dashboard/summary` returns per-currency confirmed salary totals and six monthly buckets,
 computed from persisted salary receipts for the signed-in user. Months without a receipt are zero;

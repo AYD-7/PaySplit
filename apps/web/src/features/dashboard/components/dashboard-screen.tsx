@@ -308,11 +308,14 @@ export function DashboardScreen() {
                 ) : data.collection.data?.status === 'ACTIVE' ? (
                   <>
                     <p className="m-0 truncate text-sm font-medium">
-                      {data.collection.data.bankName ?? 'Collection account'}
+                      {data.collection.data.provider === 'MOCK'
+                        ? 'PaySplit Demo Account'
+                        : (data.collection.data.bankName ?? 'Collection account')}
                     </p>
                     <p className="mb-0 mt-1 text-[11px] text-[#b1c3ce]">
-                      {data.collection.data.accountNumberMasked ?? 'Account active'} ·{' '}
-                      {data.collection.data.currency}
+                      {data.collection.data.provider === 'MOCK'
+                        ? 'Demo only · cannot receive real transfers'
+                        : `${data.collection.data.accountNumberMasked ?? 'Account active'} · ${data.collection.data.currency}`}
                     </p>
                   </>
                 ) : (
@@ -685,6 +688,11 @@ export function DashboardScreen() {
         provisionError={data.provision.error?.message}
         onProvision={(identity) => data.provision.mutateAsync(identity)}
         onRefresh={() => void data.collection.refetch()}
+        demoEnabled={Boolean(data.demoStatus.data?.enabled)}
+        demoPending={data.simulateSalary.isPending}
+        onSimulateSalary={(amountMinor, idempotencyKey) =>
+          data.simulateSalary.mutateAsync({ amountMinor, idempotencyKey })
+        }
       />
     </main>
   );

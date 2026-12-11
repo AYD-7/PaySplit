@@ -6,6 +6,12 @@ independently fetches the transaction from Paystack. The API requires a successf
 transaction in NGN and matches its amount, reference, and receiving account to the user's active
 collection account.
 
+An explicitly isolated demo API can accept `POST /demo/salary-payments` with an authenticated user
+session and an idempotency key. It generates a simulated receipt on the server and calls the same
+salary-ingestion method after validating that the user owns an active MOCK collection account. The
+mock path is unavailable unless `PAYMENT_PROVIDER=mock`, `PAYMENT_DEMO_MODE=true`, and a separate
+`PAYMENT_DEMO_DATABASE_URL` are configured. It never enters the Paystack webhook route.
+
 After verification, one database transaction records the payment, salary receipt, split execution,
 salary ledger posting, and allocation outcomes. Provider event/payment IDs and execution constraints
 make duplicate webhook delivery idempotent. A latest KYC state other than `APPROVED` leaves the
@@ -23,6 +29,6 @@ compensating entries. An uncertain outcome requires transfer-reference reconcili
 blindly retried. The manual Run Now path locks the receipt and refuses an already processed
 execution.
 
-The complete adapter path is test-mode only. Tests use mocks and fixtures; no Paystack sandbox round
-trip has been completed. Paystack webhook signing-secret configuration awaits confirmation from
-Paystack.
+The Paystack adapter path is test-mode only. The demo adapter is simulated and does not move money.
+Tests use mocks and fixtures; no Paystack sandbox round trip has been completed. Paystack webhook
+signing-secret configuration awaits confirmation from Paystack.

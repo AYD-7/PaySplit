@@ -12,6 +12,8 @@ export type TransactionAllocation = {
 export type TransactionDetails = {
   executionStatus?: string;
   requiresReconciliation?: boolean;
+  provider?: string;
+  simulated?: boolean;
   beneficiaryName?: string;
   beneficiaryId?: string;
   destinationName?: string;

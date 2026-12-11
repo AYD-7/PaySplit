@@ -201,6 +201,8 @@ export class TransactionsService {
           paymentId: receipt.paymentId,
           executionId: receipt.splitExecution?.id ?? null,
           executionStatus: receipt.splitExecution?.status ?? null,
+          provider: receipt.payment.provider,
+          simulated: receipt.payment.provider === 'MOCK',
         },
       })),
       ...allocations.map((allocation) => ({
@@ -212,6 +214,8 @@ export class TransactionsService {
         currency: allocation.execution.currency,
         createdAt: allocation.createdAt,
         details: {
+          provider: allocation.execution.salaryReceipt.payment.provider,
+          simulated: allocation.execution.salaryReceipt.payment.provider === 'MOCK',
           destinationId: allocation.destinationId,
           destinationName: allocation.destinationName,
           requestedMinor: allocation.requestedMinor.toString(),
@@ -231,6 +235,8 @@ export class TransactionsService {
         currency: transfer.payment.currency,
         createdAt: transfer.createdAt,
         details: {
+          provider: transfer.payment.provider,
+          simulated: transfer.payment.provider === 'MOCK',
           beneficiaryId: transfer.beneficiaryId,
           beneficiaryName: transfer.beneficiary.name,
           executionId: transfer.splitExecutionId,
@@ -290,6 +296,7 @@ export class TransactionsService {
           executionId: receipt.splitExecution?.id ?? null,
           executionStatus: receipt.splitExecution?.status ?? null,
           provider: receipt.payment.provider,
+          simulated: receipt.payment.provider === 'MOCK',
           providerPaymentId: receipt.payment.providerPaymentId,
           collectionAccount: {
             id: receipt.collectionAccount.id,
@@ -336,6 +343,8 @@ export class TransactionsService {
         currency: allocation.execution.currency,
         createdAt: allocation.createdAt,
         details: {
+          provider: allocation.execution.salaryReceipt.payment.provider,
+          simulated: allocation.execution.salaryReceipt.payment.provider === 'MOCK',
           destinationId: allocation.destinationId,
           destinationName: allocation.destinationName,
           requestedMinor: allocation.requestedMinor.toString(),
@@ -373,6 +382,8 @@ export class TransactionsService {
       currency: transfer.payment.currency,
       createdAt: transfer.createdAt,
       details: {
+        provider: transfer.payment.provider,
+        simulated: transfer.payment.provider === 'MOCK',
         beneficiaryId: transfer.beneficiaryId,
         beneficiaryName: transfer.beneficiary.name,
         executionId: transfer.splitExecutionId,

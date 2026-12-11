@@ -16,10 +16,15 @@ type TransactionDetailDrawerProps = {
 
 /** Owner-scoped transaction details shown in the history side panel. */
 export function TransactionDetailDrawer({ id, onClose }: TransactionDetailDrawerProps) {
-  const { transaction, run, reconcile } = useTransactionDetails(id);
+  const { transaction, run, reconcile, simulate, demoStatus } = useTransactionDetails(id);
   const data = transaction.data;
   const canRun = data?.type === 'SALARY_RECEIPT' && data.details.executionStatus === 'BLOCKED';
   const canReconcile = data?.type === 'BENEFICIARY_TRANSFER' && data.details.requiresReconciliation;
+  const canSimulate =
+    data?.type === 'BENEFICIARY_TRANSFER' &&
+    demoStatus.data?.enabled === true &&
+    data.details.provider === 'MOCK' &&
+    ['PROCESSING', 'REQUIRES_RECONCILIATION'].includes(data.status);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -77,12 +82,15 @@ export function TransactionDetailDrawer({ id, onClose }: TransactionDetailDrawer
           <TransactionDetailContent
             canReconcile={Boolean(canReconcile)}
             canRun={Boolean(canRun)}
+            canSimulate={Boolean(canSimulate)}
             data={data}
-            errorMessage={run.error?.message ?? reconcile.error?.message}
+            errorMessage={run.error?.message ?? reconcile.error?.message ?? simulate.error?.message}
             isReconciling={reconcile.isPending}
+            isSimulating={simulate.isPending}
             isRunning={run.isPending}
             onReconcile={() => reconcile.mutate()}
             onRun={() => run.mutate()}
+            onSimulate={(status) => simulate.mutate(status)}
           />
         ) : (
           <p className="m-0 px-5 py-10 text-center text-sm text-[#74808c]">
@@ -99,10 +107,13 @@ type TransactionDetailContentProps = {
   errorMessage?: string;
   canRun: boolean;
   canReconcile: boolean;
+  canSimulate: boolean;
   isRunning: boolean;
   isReconciling: boolean;
+  isSimulating: boolean;
   onRun: () => void;
   onReconcile: () => void;
+  onSimulate: (status: 'success' | 'failed') => void;
 };
 
 function TransactionDetailContent({
@@ -110,10 +121,13 @@ function TransactionDetailContent({
   errorMessage,
   canRun,
   canReconcile,
+  canSimulate,
   isRunning,
   isReconciling,
+  isSimulating,
   onRun,
   onReconcile,
+  onSimulate,
 }: TransactionDetailContentProps) {
   return (
     <div className="flex flex-1 flex-col px-5 py-6">
@@ -127,6 +141,10 @@ function TransactionDetailContent({
 
       <dl className="m-0 grid gap-0 py-2 text-sm">
         <DetailRow label="Transaction reference" value={data.reference} mono />
+        {data.details.provider && <DetailRow label="Provider" value={data.details.provider} />}
+        {data.details.simulated && (
+          <DetailRow label="Transaction type" value="DEMO — simulated, not real money movement" />
+        )}
         <DetailRow label="Date and time" value={formatDate(data.createdAt)} />
         {data.details.beneficiary && (
           <>
@@ -207,6 +225,32 @@ function TransactionDetailContent({
           >
             {isReconciling ? 'Checking…' : 'Check transfer status'}
           </Button>
+        )}
+        {canSimulate && (
+          <div className="grid gap-2 rounded-lg border border-[#cfe8f8] bg-[#f5fbff] p-3">
+            <p className="m-0 text-xs leading-5 text-[#53606d]">
+              Demo transfer only. Choose a simulated provider outcome; the normal ledger
+              reconciliation will run.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                className="min-h-10 bg-[#28a86b] text-sm hover:bg-[#218b58]"
+                disabled={isSimulating}
+                onClick={() => onSimulate('success')}
+                type="button"
+              >
+                Simulate success
+              </Button>
+              <Button
+                className="min-h-10 bg-[#d45a4d] text-sm hover:bg-[#b9473b]"
+                disabled={isSimulating}
+                onClick={() => onSimulate('failed')}
+                type="button"
+              >
+                Simulate failure
+              </Button>
+            </div>
+          </div>
         )}
         <Link
           className="text-center text-xs font-medium text-[#1686c9] no-underline hover:underline"
